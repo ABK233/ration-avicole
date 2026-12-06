@@ -1,0 +1,79 @@
+name: Construire l'APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Préparer le projet Android
+        run: |
+          mkdir -p app/www
+          cp index.html app/www/index.html
+          cd app
+          cat > package.json <<'EOF'
+          {
+            "name": "ration-avicole",
+            "version": "1.0.0",
+            "private": true,
+            "dependencies": {
+              "@capacitor/android": "9.1.0",
+              "@capacitor/cli": "9.1.0",
+              "@capacitor/core": "9.1.0",
+              "@capacitor/local-notifications": "9.0.0"
+            }
+          }
+          EOF
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "ml.aviculture.ration",
+            "appName": "Ration avicole",
+            "webDir": "www",
+            "plugins": {
+              "LocalNotifications": { "iconColor": "#F5B82E" }
+            }
+          }
+          EOF
+          npm install
+          npx cap add android
+          MAN=android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n</manifest>#' "$MAN"
+          npx cap sync android
+
+      - name: Compiler l'APK
+        run: |
+          cd app/android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/RationAvicole.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RationAvicole-apk
+          path: RationAvicole.apk
+
+      - name: Publier l'APK à télécharger
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Ration avicole – version ${{ github.run_number }}
+          body: Téléchargez RationAvicole.apk ci-dessous et ouvrez-le sur votre téléphone Android pour l'installer.
+          files: RationAvicole.apk
