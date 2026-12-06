@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ration avicole</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical farm tool, warm and direct, readable in a poultry house on a phone.
+   IDEA: the feed sack's printed ration label — big number, feed name, how many sacks.
+   PICTURE: a live maize-yellow ration panel (kg today) beside the inputs, then the cycle curve.
+   COLOUR and TYPE: white ground, maize yellow #f5b82e field, comb red #d33a2c accent; Archivo + Inter.
+   LAYOUT: inputs left, ration panel right; stacks under 760px; curve, phases, full programme below. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15130e);--ink:light-dark(#1f1a10,#f3eee2);--mut:light-dark(#6b6352,#b3aa95);--line:light-dark(#e8e2d4,#36312a);--soft:light-dark(#faf6ec,#1e1b14);--maize:#f5b82e;--maizeD:light-dark(#e9a817,#d99a12);--on:#1d1607;--red:light-dark(#d33a2c,#ff6a55);--ph1:#f5b82e;--ph2:#e07b26;--ph3:#b44a2a;--ph4:#7a8b2e;--ph5:#4f6b3a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.mut{color:var(--mut)}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-bottom:0}
+.top h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+.top p{margin:8px 0 0;max-width:60ch}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(18px,3vw,36px);margin-top:24px;align-items:stretch}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.form{display:grid;gap:14px;align-content:start}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:2px solid var(--ink);border-radius:14px;overflow:hidden}
+.seg button{font:600 15px/1.2 Inter,sans-serif;min-height:52px;padding:4px 6px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+@media(max-width:520px){.seg{grid-template-columns:1fr 1fr}.seg button:nth-child(3){border-left:0}.seg button:nth-child(n+3){border-top:1px solid var(--line)}}
+.mort{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
+.mrow{display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px}
+.mrow button,.mlist button{font:600 15px Inter,sans-serif;min-height:48px;padding:0 14px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+.mlist{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.mlist li{display:flex;align-items:center;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:2px 2px 2px 12px;font-size:14px}
+.mlist button{min-height:32px;width:32px;padding:0;border-radius:50%;background:transparent;color:var(--red);font-size:18px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:5px}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+input,select{width:100%;font:500 16px Inter,sans-serif;min-height:48px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.big input{font:800 26px Archivo,sans-serif;min-height:58px}
+.step{display:grid;grid-template-columns:52px 1fr 52px;gap:8px}
+.step button{min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);font:800 22px Archivo,sans-serif;cursor:pointer}
+.hint{font-size:13px;color:var(--mut);margin-top:4px}
+.panel{background:var(--maize);color:var(--on);border-radius:22px;padding:clamp(20px,3vw,34px);display:grid;gap:14px;position:relative;overflow:hidden}
+.panel:after{content:"";position:absolute;right:-60px;bottom:-60px;width:220px;height:220px;border-radius:50%;background:var(--maizeD);opacity:.6}
+.panel>*{position:relative;z-index:1}
+.chip{display:inline-flex;gap:8px;align-items:center;font-weight:600;font-size:14px;background:#fff6;padding:6px 12px;border-radius:99px}
+.kg{font:800 clamp(56px,9vw,104px)/.95 Archivo,sans-serif;letter-spacing:-.02em}
+.kg small{font-size:.32em;font-weight:600}
+.feed{font:800 clamp(20px,2.4vw,26px)/1.15 Archivo,sans-serif}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stats div{background:#ffffff73;border-radius:14px;padding:10px 12px}
+.stats b{display:block;font:800 22px Archivo,sans-serif}
+.stats span{font-size:13px}
+@media(max-width:420px){.stats{grid-template-columns:1fr 1fr}}
+.alert{background:var(--on);color:#fff4d6;border-radius:14px;padding:10px 14px;font-size:15px}
+.alert:empty{display:none}
+.tip{font-size:15px}
+</style>
+<section class="band top"><div class="wrap">
+  <h1>Ration avicole du jour</h1>
+  <p class="mut">Saisissez votre nombre de têtes : l'application vous dit quel aliment donner et combien de kilos, du 1<sup>er</sup> jour jusqu'à la fin de la bande.</p>
+  <div class="hero">
+    <form class="form" id="f" autocomplete="off">
+      <div class="seg" role="group" aria-label="Type d'élevage">
+        <button type="button" data-t="chair">Poulet de chair</button>
+        <button type="button" data-t="local">Poulet local amélioré</button>
+        <button type="button" data-t="pintade">Pintade</button>
+        <button type="button" data-t="ponte">Pondeuse</button>
+      </div>
+      <div class="big"><label for="heads">Nombre de têtes au départ</label><input id="heads" type="number" inputmode="numeric" min="1" value="500"></div>
+      <div class="f2">
+        <div><label for="start">Date d'arrivée (jour 1)</label><input id="start" type="date"></div>
+        <div><label for="day">Jour d'âge</label>
+          <div class="step"><button type="button" id="dm" aria-label="Jour précédent">−</button><input id="day" type="number" inputmode="numeric" min="1" value="1"><button type="button" id="dp" aria-label="Jour suivant">+</button></div>
+        </div>
+      </div>
+      <div class="f2">
+        <div><label for="len" id="lenL">Durée de la bande (jours)</label><input id="len" type="number" inputmode="numeric" min="7" value="42"></div>
+        <div><label for="sack">Taille du sac</label><select id="sack"><option value="50">Sac de 50 kg</option><option value="25">Sac de 25 kg</option></select></div>
+      </div>
+      <div class="f2">
+        <div><label for="adj">Ajustement</label><select id="adj"><option value="1">Standard (100 %)</option><option value="0.9">Forte chaleur (−10 %)</option><option value="0.95">Chaleur (−5 %)</option><option value="1.05">Saison fraîche (+5 %)</option></select></div>
+        <div><label for="price">Prix du sac (FCFA)</label><input id="price" type="number" inputmode="numeric" min="0" placeholder="facultatif"></div>
+      </div>
+      <p class="hint">Le jour d'âge se calcule depuis la date d'arrivée ; vous pouvez aussi le changer avec − et +.</p>
+      <div class="mort">
+        <label for="mN">Pertes (mortalité)</label>
+        <div class="mrow"><input id="mDay" type="number" inputmode="numeric" min="1" placeholder="Jour" aria-label="Jour de la perte"><input id="mN" type="number" inputmode="numeric" min="1" placeholder="Nombre de morts"><button type="button" id="mAdd">Ajouter</button></div>
+        <ul class="mlist" id="mList"></ul>
+        <p class="hint" id="mSum">Aucune perte enregistrée. Les rations se calculent sur les têtes encore vivantes.</p>
+      </div>
+    </form>
+
+    <div class="panel" aria-live="polite">
+      <div><span class="chip" id="pDay">Jour 1 · Démarrage</span></div>
+      <div><div class="kg num" id="pKg">0 <small>kg aujourd'hui</small></div></div>
+      <div><div class="feed" id="pFeed"></div><div id="pDesc"></div></div>
+      <div class="stats">
+        <div><b class="num" id="sG">0 g</b><span>par tête et par jour</span></div>
+        <div><b class="num" id="sSac">0</b><span id="sSacL">sacs aujourd'hui</span></div>
+        <div><b class="num" id="sEau">0 L</b><span>d'eau environ</span></div>
+      </div>
+      <div class="tip" id="pTip"></div>
+      <div class="alert" id="pAlert"></div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.meals{display:grid;gap:8px;margin-top:16px}
+.meal{display:grid;grid-template-columns:130px minmax(0,1fr) auto;gap:14px;align-items:center;border:1.5px solid var(--line);border-radius:16px;padding:10px 14px;background:var(--bg)}
+.meal input{font:800 24px Archivo,sans-serif;min-height:48px;padding:4px 8px}
+.meal .k{font:800 24px Archivo,sans-serif}
+.meal .st{font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.meal.next{border-color:var(--ink);border-width:2px}.meal.next .st{background:var(--maize);color:var(--on)}
+.meal.done{opacity:.6}
+@media(max-width:520px){.meal{grid-template-columns:110px minmax(0,1fr)}.meal .st{grid-column:1/-1;justify-self:start}}
+.nextl{font-size:18px;margin:10px 0 0}
+.abtn{font:600 16px Inter,sans-serif;min-height:48px;padding:0 18px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;margin-top:14px}
+.abtn[aria-pressed=true]{background:var(--red);color:#fff}
+#ring{position:fixed;left:12px;right:12px;bottom:12px;z-index:50;max-width:560px;margin:0 auto;background:var(--red);color:#fff;border-radius:18px;padding:16px 18px;box-shadow:0 10px 40px #0006;display:grid;gap:10px;animation:pop .4s}
+#ring[hidden]{display:none}#ring b{font:800 22px/1.15 Archivo,sans-serif}
+#ring button{font:600 16px Inter,sans-serif;min-height:46px;border-radius:12px;border:0;background:#fff;color:#1d1607;cursor:pointer}
+@keyframes pop{from{transform:translateY(30px);opacity:0}}
+</style>
+<section class="band" style="background:var(--soft)"><div class="wrap">
+  <h2>Horaires des repas</h2>
+  <p class="mut" id="hS"></p>
+  <div class="meals" id="meals"></div>
+  <p class="nextl" id="nextL"></p>
+  <button class="abtn" type="button" id="aBtn" aria-pressed="false">Activer l'alarme des repas</button>
+  <p class="hint" id="aMsg">L'alarme sonne et affiche un message à l'heure de chaque repas tant que cette page reste ouverte. Touchez une heure pour la modifier.</p>
+</div></section>
+<div id="ring" role="alert" hidden><b id="ringT"></b><span id="ringD"></span><button type="button" id="ringOk">C'est fait, aliment distribué</button></div>
+
+<style>
+.curve .fig{min-height:280px;margin-top:14px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:10px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style>
+<section class="band curve"><div class="wrap">
+  <h2 id="cT">La ration grandit avec les poulets</h2>
+  <p class="mut" id="cS"></p>
+  <div class="fig"><svg id="chart" role="img" aria-label="Kilos d'aliment par jour sur toute la bande"></svg></div>
+  <div class="leg" id="leg"></div>
+</div></section>
+
+<style>
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:16px}
+.ph{border:1.5px solid var(--line);border-radius:18px;padding:16px 18px;background:var(--soft)}
+.ph.on{border-color:var(--ink);border-width:2px}
+.ph h3{font-size:19px;display:flex;align-items:center;gap:8px}
+.ph h3 i{width:14px;height:14px;border-radius:4px;flex:none}
+.ph .r{font-size:14px;color:var(--mut);margin:4px 0 10px}
+.ph .t{font:800 28px Archivo,sans-serif}
+.tot{margin-top:16px;font-size:17px}
+.tot b{font-family:Archivo,sans-serif}
+</style>
+<section class="band" style="background:var(--soft)"><div class="wrap">
+  <h2>Ce qu'il faut acheter pour toute la bande</h2>
+  <p class="mut">Quantités par type d'aliment, arrondies au sac supérieur.</p>
+  <div class="phases" id="phases"></div>
+  <p class="tot" id="tot"></p>
+</div></section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right}
+th{font-size:13px;font-weight:600;color:var(--mut);position:sticky;top:0;background:var(--bg)}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+tr.now td{background:var(--maize);color:var(--on);font-weight:600}
+td i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.tbl{max-height:560px;overflow:auto;border-radius:12px}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;margin-top:12px}
+.note{font-size:14px;color:var(--mut);margin-top:22px;max-width:75ch}
+</style>
+<style>
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+@media(max-width:760px){.kpis{grid-template-columns:1fr 1fr}}
+.kp{border-radius:18px;padding:14px 16px;background:var(--soft);border:1.5px solid var(--line)}
+.kp.main{background:var(--maize);color:var(--on);border-color:var(--maize)}
+.kp b{display:block;font:800 clamp(24px,3vw,32px)/1.1 Archivo,sans-serif}
+.kp span{font-size:14px}
+.wgrid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:20px;margin-top:20px;align-items:start}
+@media(max-width:760px){.wgrid{grid-template-columns:minmax(0,1fr)}}
+.proj{margin:14px 0 0;font-size:16px}
+.proj:empty{display:none}
+.ok{color:light-dark(#3d6b1f,#9fd36a);font-weight:600}.ko{color:var(--red);font-weight:600}
+</style>
+<section class="band"><div class="wrap">
+  <h2 id="wT">Poids attendu et pesées</h2>
+  <p class="mut" id="wS"></p>
+  <div class="kpis" id="kpis"></div>
+  <p class="proj" id="wProj"></p>
+  <div class="wgrid">
+    <div class="mort">
+      <label for="pW">Noter une pesée</label>
+      <div class="mrow"><input id="pD" type="number" inputmode="numeric" min="1" placeholder="Jour" aria-label="Jour de la pesée"><input id="pW" type="number" inputmode="numeric" min="1" placeholder="Poids moyen (g)"><button type="button" id="pAdd">Ajouter</button></div>
+      <ul class="mlist" id="pList"></ul>
+      <p class="hint">Pesez 10 sujets pris au hasard, divisez le total par 10 et notez le poids moyen en grammes.</p>
+    </div>
+    <div class="tbl scroll" style="max-height:420px"><table><thead><tr><th>Semaine</th><th>Âge</th><th>Poids attendu</th><th>Votre pesée</th><th>Écart</th></tr></thead><tbody id="wb"></tbody></table></div>
+  </div>
+</div></section>
+
+<style>
+.dgrid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:20px;margin-top:16px;align-items:start}
+@media(max-width:760px){.dgrid{grid-template-columns:minmax(0,1fr)}}
+.verdict{border-radius:14px;padding:12px 16px;font-weight:600;margin-top:14px}
+.verdict.ok{background:light-dark(#e6f2d9,#22331a);color:light-dark(#2f5416,#b9e58a)}
+.verdict.mid{background:var(--maize);color:var(--on)}
+.verdict.ko{background:var(--red);color:#fff}
+.eq{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+.eq li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:6px 0}
+</style>
+<section class="band" style="background:var(--soft)"><div class="wrap">
+  <h2>Place dans le poulailler</h2>
+  <p class="mut" id="dS"></p>
+  <div class="dgrid">
+    <div class="mort" style="background:var(--bg)">
+      <label>Dimensions du poulailler (surface au sol utile)</label>
+      <div class="f2"><div><input id="lg" type="number" inputmode="decimal" min="0" step="0.1" placeholder="Longueur (m)" aria-label="Longueur en mètres"></div><div><input id="la" type="number" inputmode="decimal" min="0" step="0.1" placeholder="Largeur (m)" aria-label="Largeur en mètres"></div></div>
+      <p class="hint" id="dSurf">Entrez la longueur et la largeur pour vérifier votre bâtiment.</p>
+      <div class="verdict" id="dV" hidden></div>
+    </div>
+    <div>
+      <div class="kpis" id="dK" style="margin-top:0;grid-template-columns:repeat(2,minmax(0,1fr))"></div>
+      <ul class="eq" id="dEq"></ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2 id="tT">Programme jour par jour</h2>
+  <p class="mut">La ligne jaune est votre jour actuel.</p>
+  <div class="tbl scroll"><table><thead><tr><th id="th1">Jour</th><th>Aliment</th><th>g / tête</th><th>kg / jour</th><th id="th5">kg cumulés</th></tr></thead><tbody id="tb"></tbody></table></div>
+  <button class="btn" id="copy" type="button">Copier le programme</button> <span class="mut" id="cpMsg"></span>
+  <p class="note">Repères indicatifs tirés des guides d'élevage courants (Cobb/Ross pour le poulet de chair, souches rustiques de type Sasso ou Goliath pour le poulet local amélioré, pintade de chair élevée sur 12 semaines, ISA Brown/Lohmann pour la ponte). La consommation réelle varie avec la souche, la chaleur et la qualité de l'aliment : suivez aussi la fiche de votre fabricant d'aliment et observez vos mangeoires. Donnez toujours de l'eau propre à volonté ; par forte chaleur, les volailles boivent 2 à 2,5 fois plus que ce qu'elles mangent.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const LW=[11,17,23,29,35,40,45,49,53,57,61,64,67,70,73,76,80,86,93,100,105,108,110,112];
+const T={
+ chair:{n:'Poulet de chair',wk:false,len:42,min:7,max:70,
+  cv:[[1,13],[7,35],[14,78],[21,120],[28,160],[35,190],[42,210],[49,220],[56,225],[70,230]],
+  wt:[[0,42],[7,180],[14,450],[21,900],[28,1450],[35,2000],[42,2500],[49,2950],[56,3300],[70,3800]],
+  ph:[{a:1,b:10,n:'Démarrage',f:'Aliment démarrage poulet de chair',d:'Miettes, 22 à 23 % de protéines',c:'--ph1'},
+   {a:11,b:24,n:'Croissance',f:'Aliment croissance poulet de chair',d:'Granulés 2 à 3 mm, 21 % de protéines',c:'--ph2'},
+   {a:25,b:1e4,n:'Finition',f:'Aliment finition poulet de chair',d:'Granulés 3 à 4 mm, 19 % de protéines',c:'--ph3'}]},
+ local:{n:'Poulet local amélioré',wk:false,len:70,min:7,max:120,
+  cv:[[1,10],[7,22],[14,40],[21,60],[28,80],[35,95],[42,108],[49,118],[56,125],[63,130],[70,135],[84,140],[120,140]],
+  wt:[[0,38],[7,100],[14,220],[21,380],[28,560],[35,760],[42,960],[49,1150],[56,1350],[63,1530],[70,1700],[84,2000],[120,2400]],
+  ph:[{a:1,b:21,n:'Démarrage',f:'Aliment démarrage poulet',d:'Miettes, 20 à 21 % de protéines',c:'--ph1'},
+   {a:22,b:49,n:'Croissance',f:'Aliment croissance poulet',d:'18 à 19 % de protéines',c:'--ph2'},
+   {a:50,b:1e4,n:'Finition',f:'Aliment finition poulet',d:'16 à 17 % de protéines',c:'--ph3'}]},
+ pintade:{n:'Pintade',wk:false,len:84,min:7,max:140,
+  cv:[[1,6],[7,12],[14,22],[21,32],[28,42],[35,52],[42,60],[56,72],[70,82],[84,90],[98,95],[140,98]],
+  wt:[[0,28],[7,60],[14,120],[21,200],[28,300],[35,400],[42,500],[56,750],[70,1000],[84,1250],[98,1400],[140,1600]],
+  ph:[{a:1,b:28,n:'Démarrage',f:'Aliment démarrage pintadeau',d:'24 à 26 % de protéines : les pintadeaux en demandent plus que les poussins',c:'--ph1'},
+   {a:29,b:56,n:'Croissance',f:'Aliment croissance pintade',d:'20 à 22 % de protéines',c:'--ph2'},
+   {a:57,b:1e4,n:'Finition',f:'Aliment finition pintade',d:'17 à 18 % de protéines',c:'--ph3'}]},
+ ponte:{n:'Pondeuse',wk:true,len:80,min:6,max:100,
+  wt:[[0,40],[7,65],[14,120],[21,190],[28,280],[35,375],[42,470],[49,570],[56,670],[63,760],[70,850],[84,1030],[98,1200],[112,1350],[126,1550],[140,1700],[168,1850],[210,1950],[350,2000],[700,2000]],
+  ph:[{a:1,b:42,n:'Démarrage',f:'Aliment démarrage poussin',d:'Farine ou miettes, 19 à 20 % de protéines',c:'--ph1'},
+   {a:43,b:112,n:'Croissance',f:'Aliment croissance poulette',d:'15 à 16 % de protéines',c:'--ph2'},
+   {a:113,b:126,n:'Pré-ponte',f:'Aliment pré-ponte',d:'16 à 17 % de protéines, 2 à 2,5 % de calcium',c:'--ph3'},
+   {a:127,b:315,n:'Ponte 1',f:'Aliment ponte phase 1',d:'17 à 18 % de protéines, 3,8 à 4 % de calcium',c:'--ph4'},
+   {a:316,b:1e4,n:'Ponte 2',f:'Aliment ponte phase 2',d:'16 % de protéines, 4 à 4,2 % de calcium',c:'--ph5'}]}
+};
+let S={type:'chair',heads:500,start:'',day:1,lens:{},sack:50,adj:1,price:'',morts:[],pesees:[],lg:'',la:'',hours:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem('avi-ration')||'{}'))}catch(e){}
+if(!T[S.type])S.type='chair';if(!Array.isArray(S.morts))S.morts=[];if(!Array.isArray(S.pesees))S.pesees=[];if(!S.hours||typeof S.hours!=='object')S.hours={};if(!S.lens||typeof S.lens!=='object')S.lens={};
+const save=()=>{try{localStorage.setItem('avi-ration',JSON.stringify(S))}catch(e){}};
+const fmt=(x,d=0)=>x.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const kgf=x=>x<10?fmt(x,2):x<100?fmt(x,1):fmt(x,0);
+const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
+const parseD=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const dayFromStart=()=>S.start?Math.round((today()-parseD(S.start))/864e5)+1:null;
+const ty=()=>T[S.type];
+const lenOf=()=>S.lens[S.type]||ty().len;
+const interp=(cv,d)=>{if(d<=cv[0][0])return cv[0][1];for(let i=0;i<cv.length-1;i++){const[a,x]=cv[i],[b,y]=cv[i+1];if(d<=b)return x+(y-x)*(d-a)/(b-a)}return cv.at(-1)[1]};
+const gPonte=d=>{const w=Math.ceil(d/7);return w<=LW.length?LW[w-1]:w<30?112:115};
+const g=d=>(ty().wk?gPonte(d):interp(ty().cv,d))*S.adj;
+const phase=d=>ty().ph.find(p=>d>=p.a&&d<=p.b);
+const maxDay=()=>ty().wk?lenOf()*7:lenOf();
+const wt=d=>interp(ty().wt,d);
+const wf=x=>x>=1000?fmt(x/1000,2)+' kg':fmt(x,0)+' g';
+const lostBy=d=>S.morts.reduce((t,m)=>t+(m.d<=d?m.n:0),0);
+const alive=d=>Math.max(0,(S.heads|0)-lostBy(d));
+const col=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function tip(d){
+  if(S.type==='ponte'){
+    if(d<=14)return'Petites quantités 5 à 6 fois par jour sur plateaux, puis en mangeoires.';
+    if(d<=126)return'Donnez en 2 repas ; pesez quelques poulettes chaque semaine pour garder un lot homogène.';
+    return'2 repas : environ 40 % le matin et 60 % l’après-midi, pour le calcium de la coquille.';
+  }
+  if(d<=7)return'Distribuez par petites quantités 6 à 8 fois par jour, sur plateaux ou papier, pour que les petits trouvent l’aliment.'+(S.type==='pintade'?' Les pintadeaux craignent le froid : gardez-les bien au chaud.':'');
+  if(d<=14)return'Répartissez en 4 distributions ; passez progressivement aux mangeoires.';
+  return'Donnez en 2 ou 3 repas, de préférence aux heures fraîches (tôt le matin et en soirée).';
+}
+
+function renderMorts(d){
+  const list=[...S.morts].sort((a,b)=>a.d-b.d);
+  const ul=$('mList');ul.textContent='';
+  for(const m of list){const li=document.createElement('li');li.textContent=`J${m.d} : ${m.n} mort${m.n>1?'s':''}`;
+    const b=document.createElement('button');b.type='button';b.textContent='×';b.setAttribute('aria-label',`Supprimer la perte du jour ${m.d}`);
+    b.onclick=()=>{S.morts=S.morts.filter(x=>x!==m);render()};li.append(b);ul.append(li)}
+  const lost=lostBy(d),h=S.heads|0,pct=h?lost/h*100:0;
+  $('mSum').textContent=S.morts.length?`Vivants au jour ${d} : ${fmt(alive(d))} sur ${fmt(h)} · pertes cumulées : ${fmt(lost)} (${fmt(pct,1)} %)`:'Aucune perte enregistrée. Les rations se calculent sur les têtes encore vivantes.';
+  return pct;
+}
+
+function render(){
+  const md=maxDay();S.day=Math.min(Math.max(1,S.day|0),md);const d=S.day,n=alive(d);
+  const p=phase(d),gr=g(d),kg=gr*n/1000,t=ty();
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===S.type));
+  $('lenL').textContent=t.wk?'Durée du suivi (semaines)':'Durée de la bande (jours)';
+  if(document.activeElement!==$('len'))$('len').value=lenOf();
+  if(document.activeElement!==$('day'))$('day').value=d;
+  const pct=renderMorts(d);
+  $('pDay').textContent=`Jour ${d}${t.wk?' · semaine '+Math.ceil(d/7):''} · ${p.n} · ${fmt(n)} têtes vivantes`;
+  $('pKg').innerHTML=`${kgf(kg)} <small>kg aujourd'hui</small>`;
+  $('pFeed').textContent=p.f;$('pDesc').textContent=p.d;
+  $('sG').textContent=fmt(gr,0)+' g';
+  const sacs=kg/S.sack;
+  $('sSac').textContent=sacs<1?fmt(sacs,2):fmt(sacs,1);
+  $('sSacL').textContent=`sac${sacs>=2?'s':''} de ${S.sack} kg`;
+  $('sEau').textContent=fmt(kg*1.8,0)+' L';
+  $('pTip').textContent=tip(d);
+  const nx=t.ph.find(q=>q.a>d);let al='';
+  if(nx&&nx.a-d<=3&&nx.a<=md)al=`Dans ${nx.a-d} jour${nx.a-d>1?'s':''} : passage à l’${nx.f.toLowerCase()}. Mélangez les deux aliments sur 3 jours (¾–¼, ½–½, ¼–¾) pour éviter le stress.`;
+  else if(d>1&&d<p.a+2)al=`Transition en cours vers l’${p.f.toLowerCase()} : terminez le mélange avec l’ancien aliment.`;
+  if(pct>=5)al+=(al?' ':'')+`Mortalité de ${fmt(pct,1)} % : vérifiez l’eau, la température et la litière, et faites appel à un vétérinaire si les pertes continuent.`;
+  if(S.price>0)al+=(al?' ':'')+`Coût de l’aliment aujourd’hui : ${fmt(sacs*S.price,0)} FCFA.`;
+  $('pAlert').textContent=al;
+
+  const rows=[];let cum=0;
+  if(!t.wk){for(let i=1;i<=md;i++){const k=g(i)*alive(i)/1000;cum+=k;rows.push({l:'J'+i,a:i,b:i,p:phase(i),g:g(i),k,cum,v:alive(i)})}}
+  else{for(let w=1;w<=lenOf();w++){const a=w*7-6,b=w*7;let k=0;for(let i=a;i<=b;i++)k+=g(i)*alive(i)/1000;cum+=k;rows.push({l:'S'+w,a,b,p:phase(a),g:g(a),k,cum,kd:k/7,v:alive(b)})}}
+  $('tT').textContent=t.wk?'Programme semaine par semaine':'Programme jour par jour';
+  $('th1').textContent=t.wk?'Semaine':'Jour';
+  $('th5').textContent=t.wk?'kg la semaine':'kg cumulés';
+  $('tb').innerHTML=rows.map(r=>`<tr class="${d>=r.a&&d<=r.b?'now':''}"><td class="num">${r.l}</td><td><i style="background:var(${r.p.c})"></i>${r.p.n}</td><td class="num">${fmt(r.g,0)}</td><td class="num">${kgf(r.kd??r.k)}</td><td class="num">${kgf(t.wk?r.k:r.cum)}</td></tr>`).join('');
+
+  let tot=0,totS=0;
+  $('phases').innerHTML=t.ph.filter(q=>q.a<=md).map(q=>{let k=0;const end=Math.min(q.b,md);for(let i=q.a;i<=end;i++)k+=g(i)*alive(i)/1000;tot+=k;const sc=Math.ceil(k/S.sack-1e-9);totS+=sc;
+    return`<div class="ph ${q===p?'on':''}"><h3><i style="background:var(${q.c})"></i>${q.n}</h3><div class="r">${t.wk?`Semaine ${Math.ceil(q.a/7)} à ${Math.ceil(end/7)}`:`Jour ${q.a} au jour ${end}`} · ${q.f}</div><div class="t num">${kgf(k)} kg</div><div>${sc} sac${sc>1?'s':''} de ${S.sack} kg${S.price>0?` · ${fmt(sc*S.price,0)} FCFA`:''}</div></div>`}).join('');
+  const h=S.heads|0;
+  $('tot').innerHTML=`Total pour ${fmt(h)} têtes au départ${S.morts.length?' (pertes déduites)':''} : <b class="num">${kgf(tot)} kg</b>, soit <b class="num">${totS} sacs</b>${S.price>0?` et environ <b class="num">${fmt(totS*S.price,0)} FCFA</b>`:''} · ${kgf(h?tot/h:0)} kg par tête au départ.`;
+  renderMeals(d,kg,p);
+  renderWeights(d,md,tot);
+  renderDensity(d,md);
+  $('cT').textContent=S.type==='ponte'?'La ration grandit jusqu’à la ponte':`La ration grandit avec les ${S.type==='pintade'?'pintades':'poulets'}`;
+  $('cS').textContent=`${t.n} : kg d'aliment par jour pour les têtes vivantes ; le trait rouge marque le jour ${d}.`;
+  $('leg').innerHTML=t.ph.filter(q=>q.a<=md).map(q=>`<span><i style="background:var(${q.c})"></i>${q.n}</span>`).join('');
+  chart.rows=rows;chart.d=d;draw();
+  save();
+  if(typeof reschedule==='function')reschedule();
+}
+
+function renderWeights(d,md,tot){
+  const t=ty(),egg=S.type==='ponte',end=md,ve=alive(end),we=wt(end);
+  const pes=S.pesees.filter(p=>p.d<=md&&(!p.t||p.t===S.type)).sort((a,b)=>a.d-b.d),last=pes.at(-1);
+  $('wT').textContent=egg?'Poids corporel attendu et pesées':'Poids attendu et pesées';
+  $('wS').textContent=egg?'Pour les pondeuses, le but est un lot homogène qui atteint le poids cible avant la ponte.':`Estimation du poids vif moyen d'un ${S.type==='pintade'?'sujet':'poulet'}, dans de bonnes conditions d'élevage.`;
+  const ic=ve&&we?tot/(ve*we/1000):0;
+  const tiles=egg?[
+    ['main',wf(wt(d)),`poids cible au jour ${d}`],
+    ['',wf(we),`à la semaine ${lenOf()}`],
+    ['',fmt(ve*we/1000,0)+' kg',`poids vif du lot (${fmt(ve)} poules)`],
+    ['',fmt(ve?tot/ve:0,1)+' kg',"d'aliment par poule sur le suivi"]
+  ]:[
+    ['main',wf(we),`par tête à la fin (jour ${end})`],
+    ['',fmt(ve*we/1000,0)+' kg',`poids vif total (${fmt(ve)} sujets)`],
+    ['',wf(we*0.71),'de carcasse par tête (environ 71 %)'],
+    ['',fmt(ic,2),"kg d'aliment pour 1 kg de viande"]
+  ];
+  $('kpis').innerHTML=tiles.map(([c,b,l])=>`<div class="kp ${c}"><b class="num">${b}</b><span>${l}</span></div>`).join('');
+  let pr='';
+  if(last){const r=last.w/wt(last.d),e=(r-1)*100;
+    pr=`Dernière pesée au jour ${last.d} : ${wf(last.w)}, soit ${e>=0?'+':''}${fmt(e,0)} % par rapport à l'attendu. `+
+      (egg?(e<-10?'Lot en retard : vérifiez la quantité d’aliment, la place à la mangeoire et les parasites.':'Le lot suit la courbe.'):
+      `À ce rythme, fin de bande vers ${wf(we*r)} par tête, soit environ ${fmt(ve*we*r/1000,0)} kg de poids vif.`+(e<-10?' Retard important : vérifiez l’aliment, l’eau et la chaleur.':''));}
+  $('wProj').textContent=pr;
+  const ul=$('pList');ul.textContent='';
+  for(const p of pes){const li=document.createElement('li');li.textContent=`J${p.d} : ${wf(p.w)}`;
+    const b=document.createElement('button');b.type='button';b.textContent='×';b.setAttribute('aria-label',`Supprimer la pesée du jour ${p.d}`);
+    b.onclick=()=>{S.pesees=S.pesees.filter(x=>x!==p);render()};li.append(b);ul.append(li)}
+  const W=Math.ceil(md/7);let h='';
+  for(let w=1;w<=W;w++){const a=w*7-6,b=Math.min(w*7,md),e=wt(b),m=[...pes].reverse().find(p=>p.d>=a&&p.d<=b);
+    let ec='';if(m){const x=(m.w/wt(m.d)-1)*100;ec=`<span class="${x<-10?'ko':x>=-5?'ok':''}">${x>=0?'+':''}${fmt(x,0)} %</span>`}
+    h+=`<tr class="${d>=a&&d<=b?'now':''}"><td class="num">S${w}</td><td class="num">J${b}</td><td class="num">${wf(e)}</td><td class="num">${m?wf(m.w)+' (J'+m.d+')':''}</td><td class="num">${ec}</td></tr>`}
+  $('wb').innerHTML=h;
+}
+
+const DENS={chair:[8,10,'poulets de chair'],local:[6,8,'poulets locaux améliorés'],pintade:[5,6,'pintades'],ponte:[4,5,'pondeuses au sol']};
+function densToday(d){
+  if(S.type==='ponte')return d<=7?30:d<=14?20:d<=28?15:d<=126?9:4.5;
+  const[a,b]=DENS[S.type];return d<=7?35:d<=14?20:d<=21?13:(a+b)/2;
+}
+function renderDensity(d,md){
+  const[lo,hi,nm]=DENS[S.type],egg=S.type==='ponte',vd=alive(d),ve=alive(md),dt=densToday(d);
+  $('dS').textContent=`Repère : ${lo} à ${hi} ${nm} par m² en fin de bande${egg?' (8 à 10 poulettes par m² pendant la croissance)':''}. Par forte chaleur, restez vers le bas de la fourchette.`;
+  const sv=(+S.lg||0)*(+S.la||0);
+  const tiles=[
+    ['main',fmt(vd/dt,1)+' m²',`à ouvrir au jour ${d} (environ ${fmt(dt,0)} têtes par m²)`],
+    ['',`${fmt(ve/hi,0)} à ${fmt(ve/lo,0)} m²`,`nécessaires en fin de ${egg?'suivi':'bande'} pour ${fmt(ve)} têtes`]];
+  $('dK').innerHTML=tiles.map(([c,b,l])=>`<div class="kp ${c}"><b class="num">${b}</b><span>${l}</span></div>`).join('');
+  const v=$('dV');
+  if(sv>0){
+    $('dSurf').textContent=`Surface : ${fmt(sv,1)} m² · capacité conseillée : ${fmt(Math.floor(sv*lo))} à ${fmt(Math.floor(sv*hi))} têtes en fin de ${egg?'suivi':'bande'}.`;
+    const de=ve/sv,kg=egg?0:ve*wt(md)/1000/sv;
+    let c,t;
+    if(de>hi*1.2||kg>32){c='ko';t=`Trop chargé : ${fmt(de,1)} têtes par m² en fin de ${egg?'suivi':'bande'}. Réduisez à ${fmt(Math.floor(sv*hi))} têtes ou agrandissez à ${fmt(Math.ceil(ve/hi))} m².`}
+    else if(de>hi||kg>28){c='mid';t=`À la limite : ${fmt(de,1)} têtes par m². Possible en saison fraîche avec une très bonne aération, risqué par forte chaleur.`}
+    else{c='ok';t=`Bonne densité : ${fmt(de,1)} têtes par m² en fin de ${egg?'suivi':'bande'}.`}
+    if(!egg)t+=` Charge finale : ${fmt(kg,0)} kg de poids vif par m² (maximum conseillé 25 à 30).`;
+    if(vd/dt>sv)t+=` Attention : au jour ${d}, il faut déjà ${fmt(vd/dt,1)} m².`;
+    v.className='verdict '+c;v.textContent=t;v.hidden=false;
+  }else{$('dSurf').textContent='Entrez la longueur et la largeur pour vérifier votre bâtiment.';v.hidden=true}
+  const eq=[[`Mangeoires (trémie de 10 kg)`,Math.ceil(vd/45)],[`Abreuvoirs de 10 litres`,Math.ceil(vd/60)]];
+  if(egg&&d>112)eq.push(['Pondoirs (1 nid pour 5 poules)',Math.ceil(vd/5)]);
+  $('dEq').innerHTML=eq.map(([l,n])=>`<li><span>${l}</span><b class="num">${fmt(n)}</b></li>`).join('')+`<li><span class="mut">Au démarrage, ajoutez des plateaux et des petits abreuvoirs (1 pour 50 à 100 poussins).</span></li>`;
+}
+
+const MEALS={
+ b:[[7,[['06:00',1],['09:00',1],['12:00',1],['15:00',1],['18:00',1],['21:00',1]],'Première semaine : 6 petits repas pour que les petits trouvent toujours de l’aliment frais.'],
+    [14,[['06:30',1],['10:30',1],['14:30',1],['18:30',1]],'Deuxième semaine : 4 repas égaux.'],
+    [1e4,[['06:00',40],['17:30',35],['21:00',25]],'Évitez de nourrir entre 11 h et 16 h par forte chaleur : les volailles mangent mieux aux heures fraîches et souffrent moins.']],
+ p:[[14,[['07:00',1],['10:00',1],['13:00',1],['16:00',1],['19:00',1]],'Deux premières semaines : 5 petits repas.'],
+    [126,[['07:00',50],['16:00',50]],'Poulettes : 2 repas égaux, matin et après-midi.'],
+    [1e4,[['07:00',40],['15:00',60]],'Poules en ponte : le repas de l’après-midi est le plus gros, pour le calcium de la coquille pendant la nuit.']]};
+function plan(d){const g0=S.type==='ponte'?'p':'b',L=MEALS[g0],i=L.findIndex(x=>d<=x[0]),key=g0+i,sl=L[i][1],sum=sl.reduce((t,x)=>t+x[1],0),ov=S.hours[key]||[];
+  return{key,note:L[i][2],meals:sl.map((x,j)=>({t:ov[j]||x[0],p:x[1]/sum,j}))}}
+const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const nowMin=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
+let cur={meals:[],kg:0,feed:''};
+function renderMeals(d,kg,p){
+  const pl=plan(d);cur={...pl,kg,feed:p.f,d};
+  $('hS').textContent=`Jour ${d} · ${pl.meals.length} repas · ${kgf(kg)} kg d'${p.f.toLowerCase()} au total. ${pl.note}`;
+  const nm=nowMin(),ms=[...pl.meals].sort((a,b)=>mins(a.t)-mins(b.t)),nx=ms.find(m=>mins(m.t)>nm);
+  $('meals').innerHTML=ms.map(m=>`<div class="meal ${m===nx?'next':mins(m.t)<=nm?'done':''}"><input type="time" value="${m.t}" data-j="${m.j}" aria-label="Heure du repas"><div><span class="k num">${kgf(kg*m.p)} kg</span> <span class="mut">· ${fmt(m.p*100,0)} % de la ration</span></div><span class="st">${m===nx?'Prochain repas':mins(m.t)<=nm?'Passé':'À venir'}</span></div>`).join('');
+  $('meals').querySelectorAll('input').forEach(i=>i.onchange=e=>{if(!e.target.value)return;const ov=S.hours[pl.key]||pl.meals.map(m=>m.t);ov[+e.target.dataset.j]=e.target.value;S.hours[pl.key]=ov;render()});
+  if(nx){const dm=mins(nx.t)-nm;$('nextL').innerHTML=`Prochain repas à <b>${nx.t}</b> (dans ${dm>=60?Math.floor(dm/60)+' h ':''}${dm%60} min) : <b class="num">${kgf(kg*nx.p)} kg</b>.`}
+  else $('nextL').textContent=`Les repas du jour sont terminés. Premier repas demain à ${ms[0].t}.`;
+}
+let alarmOn=false,actx=null,fired=new Set();
+function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();[0,.35,.7,1.4,1.75,2.1].forEach(t=>{const o=actx.createOscillator(),g2=actx.createGain();o.frequency.value=880;o.connect(g2);g2.connect(actx.destination);g2.gain.setValueAtTime(.25,actx.currentTime+t);g2.gain.exponentialRampToValueAtTime(.001,actx.currentTime+t+.3);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.3)})}catch(e){}}
+function tick(){
+  if(S.start){const f=dayFromStart();if(f&&f!==S.day&&f<=maxDay()){S.day=f;render()}}
+  const nm=nowMin(),dk=new Date().toDateString();
+  if(alarmOn)for(const m of cur.meals){const k=dk+m.t;if(mins(m.t)===nm&&!fired.has(k)){fired.add(k);
+    const txt=`${kgf(cur.kg*m.p)} kg d'${cur.feed.toLowerCase()} pour ${fmt(alive(cur.d))} têtes.`;
+    $('ringT').textContent=`Il est ${m.t} : c'est l'heure du repas`;$('ringD').textContent=txt;$('ring').hidden=false;beep();
+    try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(e){}
+    try{if(window.Notification&&Notification.permission==='granted')new Notification('Repas des volailles – '+m.t,{body:txt})}catch(e){}
+    document.title='⏰ Repas '+m.t;}}
+  renderMeals(S.day,cur.kg,phase(S.day));
+}
+$('aBtn').onclick=async()=>{alarmOn=!alarmOn;$('aBtn').setAttribute('aria-pressed',alarmOn);$('aBtn').textContent=alarmOn?'Alarme activée — toucher pour arrêter':'Activer l’alarme des repas';
+  if(alarmOn){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();await actx.resume()}catch(e){}
+    let ok=false;try{if(window.Notification)ok=(await Notification.requestPermission())==='granted'}catch(e){}
+    $('aMsg').textContent=ok?'Alarme active : son, message et notification à chaque repas, tant que la page reste ouverte.':'Alarme active : son et message à l’écran à chaque repas. Gardez cette page ouverte et le volume allumé.'}
+  else $('aMsg').textContent='Alarme arrêtée.'};
+// ===== Application Android : vraies alarmes, même application fermée =====
+const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+let LN=null;try{if(NATIVE)LN=(Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications)||Capacitor.registerPlugin('LocalNotifications')}catch(e){}
+let schedT=null;
+async function scheduleNative(){
+  if(!LN)return;
+  try{
+    const pend=await LN.getPending();
+    if(pend.notifications&&pend.notifications.length)await LN.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
+    if(!S.natAlarm)return;
+    const now=new Date(),list=[];let id=1;
+    for(let k=0;k<14;k++){const d=S.day+k;if(d>maxDay())break;const p=phase(d),pl=plan(d),kd=g(d)*alive(d)/1000;
+      for(const m of pl.meals){const[h,mi]=m.t.split(':').map(Number);const at=new Date(now.getFullYear(),now.getMonth(),now.getDate()+k,h,mi,0);if(at<=now)continue;
+        list.push({id:id++,title:`Repas des volailles – ${m.t}`,body:`Jour ${d} : donnez ${kgf(kd*m.p)} kg d'${p.f.toLowerCase()} (${fmt(alive(d))} têtes).`,schedule:{at,allowWhileIdle:true},channelId:'repas'})}}
+    if(list.length)await LN.schedule({notifications:list});
+    const last=list.at(-1);
+    $('aMsg').textContent=list.length?`${list.length} alarmes programmées jusqu'au ${last.schedule.at.toLocaleDateString('fr-FR')}. Elles sonnent même application fermée. Ouvrez l'application au moins une fois par semaine pour les prolonger.`:'Aucun repas à venir dans la bande.';
+  }catch(e){$('aMsg').textContent='Impossible de programmer les alarmes : '+(e&&e.message||e)}
+}
+const reschedule=()=>{if(!LN||!S.natAlarm)return;clearTimeout(schedT);schedT=setTimeout(scheduleNative,800)};
+if(LN){
+  const setBtn=()=>{$('aBtn').setAttribute('aria-pressed',!!S.natAlarm);$('aBtn').textContent=S.natAlarm?'Alarmes du téléphone activées — toucher pour arrêter':'Activer les alarmes du téléphone'};
+  setBtn();
+  $('aMsg').textContent=S.natAlarm?'Alarmes du téléphone actives : elles sonnent même application fermée.':'Les alarmes du téléphone sonnent à chaque repas, même quand l’application est fermée.';
+  $('aBtn').onclick=async()=>{
+    if(!S.natAlarm){
+      try{const r=await LN.requestPermissions();if(r.display!=='granted'){$('aMsg').textContent='Autorisez les notifications pour « Ration avicole » dans les réglages du téléphone, puis réessayez.';return}}catch(e){}
+      try{await LN.createChannel({id:'repas',name:'Repas des volailles',description:'Alarmes des heures de repas',importance:5,visibility:1,vibration:true})}catch(e){}
+      try{const x=await LN.checkExactNotificationSetting();if(x&&x.exact_alarm&&x.exact_alarm!=='granted'){$('aMsg').textContent='Autorisez « Alarmes et rappels » pour l’application, puis revenez et touchez à nouveau le bouton.';await LN.changeExactNotificationSetting();return}}catch(e){}
+      S.natAlarm=true;save();setBtn();scheduleNative();
+    }else{S.natAlarm=false;save();setBtn();scheduleNative();$('aMsg').textContent='Alarmes du téléphone arrêtées.'}
+  };
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();reschedule()}});
+}
+$('ringOk').onclick=()=>{$('ring').hidden=true;document.title='Ration avicole'};
+const clock=setInterval(tick,15000);
+
+const chart={rows:[],d:1};
+const svg=$('chart');
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight,R=chart.rows;if(!W||!R.length)return;
+  const small=W<520,L=small?36:48,B=26,Tp=14,pw=W-L-8,ph=H-B-Tp;
+  const vals=R.map(r=>r.kd??r.k),mx=Math.max(...vals,0.001);
+  const step=[0.1,0.2,0.5,1,2,5,10,20,50,100,200,500,1000,2000,5000].find(s=>mx/s<=5)||Math.ceil(mx/5);
+  const top=Math.ceil(mx/step)*step,bw=pw/R.length;
+  let s='';
+  for(let v=0;v<=top+1e-9;v+=step){const y=Tp+ph-v/top*ph;s+=`<line x1="${L}" x2="${W-8}" y1="${y}" y2="${y}" stroke="${col('--line')}"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="12" fill="${col('--mut')}">${fmt(v,step<1?1:0)}</text>`}
+  R.forEach((r,i)=>{const h=vals[i]/top*ph;s+=`<rect x="${L+i*bw+bw*.12}" y="${Tp+ph-h}" width="${Math.max(1,bw*.76)}" height="${h}" rx="${Math.min(3,bw/4)}" fill="${col(r.p.c)}"/>`});
+  const every=Math.ceil(R.length/(small?6:12));
+  R.forEach((r,i)=>{if(i%every===0||i===R.length-1)s+=`<text x="${L+i*bw+bw/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="${col('--mut')}">${r.l}</text>`});
+  const ci=R.findIndex(r=>chart.d>=r.a&&chart.d<=r.b);
+  if(ci>=0){const x=L+ci*bw+bw/2;s+=`<line x1="${x}" x2="${x}" y1="${Tp}" y2="${Tp+ph}" stroke="${col('--red')}" stroke-width="2"/><circle cx="${x}" cy="${Tp+ph-vals[ci]/top*ph}" r="5" fill="${col('--red')}"/>`}
+  s+=`<text x="${L}" y="${Tp-2}" font-size="12" fill="${col('--mut')}">kg/jour</text>`;
+  svg.innerHTML=s;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+function syncDay(){const f=dayFromStart();if(f!==null)S.day=Math.max(1,f)}
+$('heads').value=S.heads;$('lg').value=S.lg;$('la').value=S.la;
+$('lg').oninput=e=>{S.lg=e.target.value;render()};$('la').oninput=e=>{S.la=e.target.value;render()};
+$('start').value=S.start;$('sack').value=S.sack;$('adj').value=S.adj;$('price').value=S.price;
+if(S.start)syncDay();
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{S.type=b.dataset.t;if(S.start)syncDay();render()});
+$('heads').oninput=e=>{S.heads=+e.target.value||0;render()};
+$('start').onchange=e=>{S.start=e.target.value;syncDay();render()};
+$('day').oninput=e=>{S.day=Math.max(1,+e.target.value||1);render()};
+$('day').onblur=()=>{$('day').value=S.day};
+$('dm').onclick=()=>{S.day=Math.max(1,S.day-1);render()};
+$('dp').onclick=()=>{S.day=Math.min(maxDay(),S.day+1);render()};
+$('len').oninput=e=>{const v=+e.target.value,t=ty();if(v>=t.min&&v<=t.max){S.lens[S.type]=v;render()}};
+$('len').onblur=()=>{$('len').value=lenOf()};
+$('sack').onchange=e=>{S.sack=+e.target.value;render()};
+$('adj').onchange=e=>{S.adj=+e.target.value;render()};
+$('price').oninput=e=>{S.price=+e.target.value||'';render()};
+$('mAdd').onclick=()=>{const n=+$('mN').value|0,dd=(+$('mDay').value|0)||S.day;if(n<1)return $('mN').focus();
+  const ex=S.morts.find(m=>m.d===dd);if(ex)ex.n+=n;else S.morts.push({d:dd,n});$('mN').value='';$('mDay').value='';render()};
+$('pAdd').onclick=()=>{const w=+$('pW').value|0,dd=(+$('pD').value|0)||S.day;if(w<1)return $('pW').focus();
+  S.pesees=S.pesees.filter(p=>!(p.d===dd&&(!p.t||p.t===S.type)));S.pesees.push({d:dd,w,t:S.type});$('pW').value='';$('pD').value='';render()};
+$('pW').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('pAdd').click()}};
+$('mN').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('mAdd').click()}};
+$('f').onsubmit=e=>e.preventDefault();
+$('copy').onclick=async()=>{
+  const lines=[`Programme ${ty().n.toLowerCase()} – ${S.heads} têtes au départ`];
+  for(const tr of $('tb').rows)lines.push([...tr.cells].map(c=>c.textContent).join('\t'));
+  try{await navigator.clipboard.writeText(lines.join('\n'));$('cpMsg').textContent='Copié.'}catch(e){$('cpMsg').textContent='Copie refusée par le navigateur.'}
+};
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+render();
+}
+</script>
+</body>
+</html>
