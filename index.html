@@ -68,10 +68,24 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .alert{background:var(--on);color:#fff4d6;border-radius:14px;padding:10px 14px;font-size:15px}
 .alert:empty{display:none}
 .tip{font-size:15px}
+.bbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:18px}
+.bbar .fld{flex:1 1 200px}
+.sbtn{font:600 15px Inter,sans-serif;min-height:48px;padding:0 16px;border-radius:12px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.sbtn.dark{background:var(--ink);color:var(--bg)}.sbtn.warn{border-color:var(--red);color:var(--red)}.sbtn:disabled{opacity:.4;cursor:default}
+.blist{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.blist:empty{display:none}
+.blist button{font:500 14px Inter,sans-serif;min-height:40px;padding:6px 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer;text-align:left}
+.blist button[aria-current=true]{border-color:var(--maize);background:var(--maize);color:var(--on);font-weight:600}
 </style>
 <section class="band top"><div class="wrap">
   <h1>Ration avicole du jour</h1>
   <p class="mut">Saisissez votre nombre de têtes : l'application vous dit quel aliment donner et combien de kilos, du 1<sup>er</sup> jour jusqu'à la fin de la bande.</p>
+  <div class="bbar">
+    <div class="fld"><label for="bSel">Bande suivie</label><select id="bSel"></select></div>
+    <div class="fld"><label for="bName">Nom de la bande</label><input id="bName" maxlength="40" autocomplete="off"></div>
+    <button type="button" class="sbtn dark" id="bNew">+ Nouvelle bande</button>
+    <button type="button" class="sbtn warn" id="bDel">Supprimer</button>
+  </div>
+  <div class="blist" id="bList"></div>
   <div class="hero">
     <form class="form" id="f" autocomplete="off">
       <div class="seg" role="group" aria-label="Type d'élevage">
@@ -127,7 +141,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .meal .st{font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--soft);white-space:nowrap}
 .meal.next{border-color:var(--ink);border-width:2px}.meal.next .st{background:var(--maize);color:var(--on)}
 .meal.done{opacity:.6}
-@media(max-width:520px){.meal{grid-template-columns:110px minmax(0,1fr)}.meal .st{grid-column:1/-1;justify-self:start}}
+@media(max-width:520px){.meal{grid-template-columns:132px minmax(0,1fr)}.meal .st{grid-column:1/-1;justify-self:start}}
 .nextl{font-size:18px;margin:10px 0 0}
 .abtn{font:600 16px Inter,sans-serif;min-height:48px;padding:0 18px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;margin-top:14px}
 .abtn[aria-pressed=true]{background:var(--red);color:#fff}
@@ -143,6 +157,23 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
   <p class="nextl" id="nextL"></p>
   <button class="abtn" type="button" id="aBtn" aria-pressed="false">Activer l'alarme des repas</button>
   <p class="hint" id="aMsg">L'alarme sonne et affiche un message à l'heure de chaque repas tant que cette page reste ouverte. Touchez une heure pour la modifier.</p>
+</div></section>
+<style>
+.vl{display:grid;gap:8px;margin-top:16px}
+.vi{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:16px;padding:10px 14px;background:var(--bg)}
+.vi .dj{font:800 20px Archivo,sans-serif}
+.vi.today{border:3px solid var(--maize)}.vi.late{border-color:var(--red)}.vi.done{opacity:.55}
+.vi .ck{display:flex;gap:8px;align-items:center;font-size:14px;margin:0;min-height:44px;cursor:pointer;white-space:nowrap}
+.vi.late .ck{color:var(--red)}
+.vi input[type=checkbox]{width:24px;height:24px;min-height:0;padding:0;accent-color:var(--ink)}
+@media(max-width:520px){.vi{grid-template-columns:52px minmax(0,1fr)}.vi .ck{grid-column:2}}
+</style>
+<section class="band"><div class="wrap">
+  <h2>Vaccins et soins</h2>
+  <p class="mut" id="vS"></p>
+  <div style="max-width:260px;margin-top:12px"><label for="vHour">Heure du rappel des vaccins</label><input id="vHour" type="time"></div>
+  <div class="vl" id="vl"></div>
+  <p class="note">Programme indicatif courant en Afrique de l'Ouest : faites-le valider par votre vétérinaire ou votre agent d'élevage, qui connaît les maladies de votre zone. Vaccinez seulement des sujets en bonne santé, avec une eau propre sans chlore ; privez d'eau 1 à 2 heures avant, pour que le vaccin soit bu en moins de 2 heures.</p>
 </div></section>
 <div id="ring" role="alert" hidden><b id="ringT"></b><span id="ringD"></span><button type="button" id="ringOk">C'est fait, aliment distribué</button></div>
 
@@ -176,11 +207,28 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
   <p class="tot" id="tot"></p>
 </div></section>
 
+<section class="band"><div class="wrap">
+  <h2>Stock d'aliment</h2>
+  <p class="mut" id="stS">Notez vos achats de sacs : l'application déduit chaque jour ce qui est mangé et vous prévient avant la rupture.</p>
+  <div class="dgrid">
+    <div class="mort">
+      <label for="stF">Noter un achat</label>
+      <select id="stF"></select>
+      <div class="mrow" style="margin-top:8px"><input id="stD" type="number" inputmode="numeric" min="1" placeholder="Jour" aria-label="Jour de l'achat"><input id="stN" type="number" inputmode="decimal" min="0" step="0.5" placeholder="Nombre de sacs"><button type="button" id="stAdd">Ajouter</button></div>
+      <ul class="mlist" id="stList"></ul>
+    </div>
+    <div><div class="verdict" id="stV" hidden></div>
+      <div class="scroll"><table class="stk"><thead><tr><th>Aliment</th><th>Acheté</th><th>Mangé</th><th>Reste</th><th>À acheter</th></tr></thead><tbody id="stB"></tbody></table></div>
+    </div>
+  </div>
+</div></section>
+
 <style>
 table{width:100%;border-collapse:collapse;font-size:15px;margin-top:14px}
 th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right}
 th{font-size:13px;font-weight:600;color:var(--mut);position:sticky;top:0;background:var(--bg)}
 th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+.stk th:nth-child(2),.stk td:nth-child(2){text-align:right}
 tr.now td{background:var(--maize);color:var(--on);font-weight:600}
 td i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .tbl{max-height:560px;overflow:auto;border-radius:12px}
@@ -244,11 +292,38 @@ td i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:
 </div></section>
 
 <section class="band"><div class="wrap">
+  <h2>Bilan financier de la bande</h2>
+  <p class="mut" id="fS">Estimation en FCFA. Le coût de l'aliment utilise le prix du sac saisi en haut de la page.</p>
+  <div class="dgrid">
+    <div class="mort">
+      <div class="f2"><div><label for="fChick" id="fChickL">Prix d'un poussin</label><input id="fChick" type="number" inputmode="numeric" min="0" placeholder="FCFA"></div><div><label for="fVet">Vaccins et médicaments</label><input id="fVet" type="number" inputmode="numeric" min="0" placeholder="total FCFA"></div></div>
+      <div style="margin-top:10px"><label for="fOther">Autres frais : litière, transport, électricité, main-d'œuvre</label><input id="fOther" type="number" inputmode="numeric" min="0" placeholder="total FCFA"></div>
+      <div class="f2" style="margin-top:10px" id="fSellRow"><div><label for="fMode">Vente</label><select id="fMode"><option value="kg">Au kilo vif</option><option value="tete">Par tête</option></select></div><div><label for="fSell" id="fSellL">Prix du kg vif</label><input id="fSell" type="number" inputmode="numeric" min="0" placeholder="FCFA"></div></div>
+      <div class="f2" style="margin-top:10px" id="fEggRow"><div><label for="fEgg">Prix du plateau de 30 œufs</label><input id="fEgg" type="number" inputmode="numeric" min="0" placeholder="FCFA"></div><div><label for="fRef">Prix d'une poule de réforme</label><input id="fRef" type="number" inputmode="numeric" min="0" placeholder="FCFA"></div></div>
+    </div>
+    <div><div class="kpis" id="fK" style="margin-top:0;grid-template-columns:repeat(2,minmax(0,1fr))"></div><div class="verdict" id="fV" hidden></div><ul class="eq" id="fEq"></ul></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
   <h2 id="tT">Programme jour par jour</h2>
   <p class="mut">La ligne jaune est votre jour actuel.</p>
   <div class="tbl scroll"><table><thead><tr><th id="th1">Jour</th><th>Aliment</th><th>g / tête</th><th>kg / jour</th><th id="th5">kg cumulés</th></tr></thead><tbody id="tb"></tbody></table></div>
   <button class="btn" id="copy" type="button">Copier le programme</button> <span class="mut" id="cpMsg"></span>
   <p class="note">Repères indicatifs tirés des guides d'élevage courants (Cobb/Ross pour le poulet de chair, souches rustiques de type Sasso ou Goliath pour le poulet local amélioré, pintade de chair élevée sur 12 semaines, ISA Brown/Lohmann pour la ponte). La consommation réelle varie avec la souche, la chaleur et la qualité de l'aliment : suivez aussi la fiche de votre fabricant d'aliment et observez vos mangeoires. Donnez toujours de l'eau propre à volonté ; par forte chaleur, les volailles boivent 2 à 2,5 fois plus que ce qu'elles mangent.</p>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="wrap">
+  <h2>Fiche à imprimer et sauvegarde</h2>
+  <p class="mut">La fiche PDF reprend le programme alimentaire, les horaires des repas, les vaccins et les achats d'aliment, avec des cases à cocher. Imprimez-la et affichez-la dans le poulailler.</p>
+  <div class="bbar">
+    <button type="button" class="sbtn dark" id="pdfBtn">Télécharger la fiche PDF</button>
+    <button type="button" class="sbtn" id="expBtn">Exporter une sauvegarde</button>
+    <button type="button" class="sbtn" id="impBtn">Importer une sauvegarde</button>
+    <input id="impF" type="file" accept=".json,application/json" hidden>
+  </div>
+  <p class="hint" id="ioMsg">La sauvegarde contient toutes vos bandes. Gardez-la sur votre téléphone ou envoyez-la-vous par WhatsApp ou e-mail.</p>
+  <button type="button" class="sbtn" id="ioUndo" hidden>Annuler l'import</button>
 </div></section>
 
 <script>
@@ -282,10 +357,20 @@ const T={
    {a:127,b:315,n:'Ponte 1',f:'Aliment ponte phase 1',d:'17 à 18 % de protéines, 3,8 à 4 % de calcium',c:'--ph4'},
    {a:316,b:1e4,n:'Ponte 2',f:'Aliment ponte phase 2',d:'16 % de protéines, 4 à 4,2 % de calcium',c:'--ph5'}]}
 };
-let S={type:'chair',heads:500,start:'',day:1,lens:{},sack:50,adj:1,price:'',morts:[],pesees:[],lg:'',la:'',hours:{}};
-try{Object.assign(S,JSON.parse(localStorage.getItem('avi-ration')||'{}'))}catch(e){}
-if(!T[S.type])S.type='chair';if(!Array.isArray(S.morts))S.morts=[];if(!Array.isArray(S.pesees))S.pesees=[];if(!S.hours||typeof S.hours!=='object')S.hours={};if(!S.lens||typeof S.lens!=='object')S.lens={};
-const save=()=>{try{localStorage.setItem('avi-ration',JSON.stringify(S))}catch(e){}};
+const FIN0={chick:'',vet:'',other:'',mode:'kg',sell:'',egg:'',ref:''};
+const DEFB=()=>({id:'b'+Date.now().toString(36)+Math.floor(Math.random()*1e5),name:'',type:'chair',heads:500,start:'',day:1,lens:{},sack:50,adj:1,price:'',morts:[],pesees:[],lg:'',la:'',hours:{},stock:[],vacc:{},fin:{}});
+function fixB(b,i){b=Object.assign(DEFB(),b);if(!T[b.type])b.type='chair';
+  for(const k of['morts','pesees','stock'])if(!Array.isArray(b[k]))b[k]=[];
+  for(const k of['hours','lens','vacc','fin'])if(!b[k]||typeof b[k]!=='object'||Array.isArray(b[k]))b[k]={};
+  b.fin=Object.assign({},FIN0,b.fin);b.name=String(b.name||'Bande '+(i+1)).slice(0,40);delete b.natAlarm;return b}
+function loadStore(raw){const o={bandes:[],cur:0,natAlarm:false,vHour:'07:00'};
+  if(raw&&Array.isArray(raw.bandes))Object.assign(o,raw);else if(raw&&typeof raw==='object'&&raw.type){o.natAlarm=!!raw.natAlarm;o.bandes=[raw]}
+  o.bandes=o.bandes.filter(b=>b&&typeof b==='object').map(fixB);if(!o.bandes.length)o.bandes=[fixB({},0)];
+  o.cur=Math.min(Math.max(0,o.cur|0),o.bandes.length-1);if(!/^\d\d:\d\d$/.test(o.vHour||''))o.vHour='07:00';o.natAlarm=!!o.natAlarm;return o}
+let ST;try{ST=loadStore(JSON.parse(localStorage.getItem('avi-ration')||'null'))}catch(e){ST=loadStore(null)}
+let S=ST.bandes[ST.cur];
+const save=()=>{try{localStorage.setItem('avi-ration',JSON.stringify(ST))}catch(e){}};
+const withB=(b,fn)=>{const o=S;S=b;try{return fn()}finally{S=o}};
 const fmt=(x,d=0)=>x.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const kgf=x=>x<10?fmt(x,2):x<100?fmt(x,1):fmt(x,0);
 const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
@@ -303,6 +388,36 @@ const wf=x=>x>=1000?fmt(x/1000,2)+' kg':fmt(x,0)+' g';
 const lostBy=d=>S.morts.reduce((t,m)=>t+(m.d<=d?m.n:0),0);
 const alive=d=>Math.max(0,(S.heads|0)-lostBy(d));
 const col=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const dateOf=d=>{if(!S.start)return'';const x=parseD(S.start);x.setDate(x.getDate()+d-1);return x.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})};
+const curDay=()=>{if(S.start){const f=dayFromStart();if(f)return Math.min(Math.max(1,f),maxDay())}return Math.min(Math.max(1,S.day|0),maxDay())};
+const VI='Vitamines anti-stress',EB='Eau de boisson',ND7=['Newcastle + bronchite infectieuse (HB1 ou Ma5)','Eau de boisson ou goutte dans l\u2019œil'],
+  GB=['Gumboro',EB],GB2=['Gumboro rappel',EB],LS=['Newcastle rappel (La Sota)',EB],AC=['Anticoccidien préventif','3 jours dans l\u2019eau de boisson'],
+  VE=['Vermifuge','Dans l\u2019eau ou l\u2019aliment, selon la notice'],VA=['Variole aviaire','Transfixion de l\u2019aile avec l\u2019aiguille spéciale'];
+const VAC={
+ chair:[[1,VI,'Dans l\u2019eau de boisson, du jour 1 au jour 3'],[7,...ND7],[14,...GB],[16,...AC],[21,...LS],[24,...GB2],[28,'Vitamines','2 à 3 jours, surtout par forte chaleur']],
+ local:[[1,VI,'Dans l\u2019eau de boisson, du jour 1 au jour 3'],[7,...ND7],[14,...GB],[18,...AC],[21,...LS],[24,...GB2],[35,...VE],[42,...VA],[49,...LS]],
+ pintade:[[1,VI,'Dans l\u2019eau de boisson, du jour 1 au jour 3'],[10,'Newcastle (HB1)','Eau de boisson ou goutte dans l\u2019œil'],[14,...AC],[21,...LS],[28,...VE],[42,...LS],[56,...VA]],
+ ponte:[[1,VI,'Dans l\u2019eau de boisson, du jour 1 au jour 3'],[7,...ND7],[14,...GB],[18,...AC],[21,...LS],[24,...GB2],[42,...VA],[56,'Newcastle + bronchite rappel',EB],[70,...VE],[84,'Newcastle + bronchite rappel',EB],[112,'Newcastle + bronchite + EDS (vaccin inactivé)','Injection, une poule à la fois'],[120,'Vermifuge et vitamines avant la ponte','Dans l\u2019eau de boisson']]};
+function vaccList(){const md=maxDay(),L=VAC[S.type].map(([d,n,h])=>({d,n,h}));
+  if(S.type==='ponte')for(let d=180;d<=md;d+=90)L.push({d,n:'Newcastle rappel (La Sota)',h:'Eau de boisson, tous les 3 mois pendant la ponte'});
+  return L.filter(v=>v.d<=md)}
+function stockInfo(d,md){
+  const t=ty(),dn=i=>g(i)*alive(i)/1000,track=S.stock.length>0,rows=[];let warn='',lvl='';
+  for(const q of t.ph.filter(q=>q.a<=md)){const end=Math.min(q.b,md);let need=0,eaten=0;
+    const mine=S.stock.filter(x=>x.f===q.f),from=mine.length?Math.max(q.a,Math.min(...mine.map(x=>x.d))):Infinity;
+    let rem=0;for(let i=q.a;i<=end;i++){const k=dn(i);need+=k;if(i<=d&&i>=from)eaten+=k;if(i>=Math.max(d+1,q.a))rem+=k}
+    const bought=mine.filter(x=>x.d<=d).reduce((a,x)=>a+x.kg,0),all=mine.reduce((a,x)=>a+x.kg,0);
+    rows.push({q,need,eaten,bought,tracked:mine.length>0,past:end<d,rest:bought-eaten,toBuy:end<=d?0:Math.max(0,(mine.length?rem-(all-eaten):rem))})}
+  const p=phase(d),r=rows.find(x=>x.q===p);let left=null;
+  if(track&&r&&!r.tracked&&d>p.a){warn=`Notez aussi vos sacs d\u2019${p.f.toLowerCase()} en stock pour suivre la réserve.`;lvl='mid'}
+  else if(track&&r){let rest=r.rest,n=0;for(let i=d+1;i<=Math.min(p.b,md)&&rest>=dn(i);i++){rest-=dn(i);n++}left=n;
+    const endP=Math.min(p.b,md);
+    if(r.rest<0){warn=`Stock d\u2019${p.f.toLowerCase()} épuisé : il manque ${kgf(-r.rest)} kg. Achetez au moins ${Math.ceil(-r.rest/S.sack)} sac${-r.rest>S.sack?'s':''} aujourd\u2019hui.`;lvl='ko'}
+    else if(d<endP&&n<3){warn=`Stock bas : ${kgf(r.rest)} kg d\u2019${p.f.toLowerCase()}, environ ${n} jour${n>1?'s':''} de réserve.`;lvl='ko'}
+    const nx=t.ph.find(q=>q.a>d&&q.a<=md),rn=nx&&rows.find(x=>x.q===nx);
+    if(nx&&nx.a-d<=5&&rn.bought<=0){warn+=(warn?' ':'')+`Pensez à acheter l\u2019${nx.f.toLowerCase()} : il commence au jour ${nx.a}.`;lvl=lvl||'mid'}}
+  return{rows,warn,lvl,left,track}}
+const eggRate=w=>w<19?0:w===19?.05:w===20?.25:w===21?.5:w===22?.7:w===23?.85:w<=32?.92:Math.max(.6,.92-(w-32)*.004);
 
 function tip(d){
   if(S.type==='ponte'){
@@ -348,6 +463,8 @@ function render(){
   else if(d>1&&d<p.a+2)al=`Transition en cours vers l’${p.f.toLowerCase()} : terminez le mélange avec l’ancien aliment.`;
   if(pct>=5)al+=(al?' ':'')+`Mortalité de ${fmt(pct,1)} % : vérifiez l’eau, la température et la litière, et faites appel à un vétérinaire si les pertes continuent.`;
   if(S.price>0)al+=(al?' ':'')+`Coût de l’aliment aujourd’hui : ${fmt(sacs*S.price,0)} FCFA.`;
+  for(const v of vaccList().filter(v=>!S.vacc[v.d]&&v.d>=d&&v.d<=d+1))al+=(al?' ':'')+(v.d===d?`Aujourd’hui : ${v.n}.`:`Demain : ${v.n}.`);
+  const si=stockInfo(d,md);if(si.warn)al+=(al?' ':'')+si.warn;
   $('pAlert').textContent=al;
 
   const rows=[];let cum=0;
@@ -366,6 +483,10 @@ function render(){
   renderMeals(d,kg,p);
   renderWeights(d,md,tot);
   renderDensity(d,md);
+  renderVacc(d);
+  renderStock(d,si);
+  renderFin(md,totS);
+  renderBandes();
   $('cT').textContent=S.type==='ponte'?'La ration grandit jusqu’à la ponte':`La ration grandit avec les ${S.type==='pintade'?'pintades':'poulets'}`;
   $('cS').textContent=`${t.n} : kg d'aliment par jour pour les têtes vivantes ; le trait rouge marque le jour ${d}.`;
   $('leg').innerHTML=t.ph.filter(q=>q.a<=md).map(q=>`<span><i style="background:var(${q.c})"></i>${q.n}</span>`).join('');
@@ -439,6 +560,69 @@ function renderDensity(d,md){
   $('dEq').innerHTML=eq.map(([l,n])=>`<li><span>${l}</span><b class="num">${fmt(n)}</b></li>`).join('')+`<li><span class="mut">Au démarrage, ajoutez des plateaux et des petits abreuvoirs (1 pour 50 à 100 poussins).</span></li>`;
 }
 
+function renderVacc(d){
+  const L=vaccList(),done=L.filter(v=>S.vacc[v.d]).length,nx=L.find(v=>!S.vacc[v.d]&&v.d>=d),late=L.filter(v=>!S.vacc[v.d]&&v.d<d).length;
+  $('vS').textContent=`${done} sur ${L.length} faits.`+(late?` ${late} en retard.`:'')+(nx?` Prochain : jour ${nx.d}${dateOf(nx.d)?' ('+dateOf(nx.d)+')':''}, ${nx.n}.`:' Programme terminé.');
+  if(document.activeElement!==$('vHour'))$('vHour').value=ST.vHour;
+  $('vl').innerHTML=L.map(v=>{const ok=!!S.vacc[v.d],st=ok?'done':v.d===d?'today':v.d<d?'late':'';
+    const lab=ok?'Fait':v.d===d?'Aujourd\u2019hui':v.d<d?'En retard':`Dans ${v.d-d} j`,dt=dateOf(v.d);
+    return`<div class="vi ${st}"><div class="dj num">J${v.d}</div><div><b>${v.n}</b><div class="mut" style="font-size:14px">${v.h}${dt?' · '+dt:''}</div></div><label class="ck"><input type="checkbox" data-d="${v.d}" ${ok?'checked':''}>${lab}</label></div>`}).join('');
+  $('vl').querySelectorAll('input').forEach(c=>c.onchange=()=>{const k=+c.dataset.d;if(c.checked)S.vacc[k]=true;else delete S.vacc[k];render()});
+}
+function renderStock(d,si){
+  const t=ty(),sel=$('stF'),keep=sel.value,p=phase(d);
+  sel.innerHTML=si.rows.map(r=>`<option value="${r.q.f}">${r.q.n} – ${r.q.f}</option>`).join('');
+  sel.value=si.rows.some(r=>r.q.f===keep)?keep:p.f;
+  $('stN').placeholder=`Nombre de sacs de ${S.sack} kg`;
+  const ul=$('stList');ul.textContent='';
+  for(const x of [...S.stock].sort((a,b)=>a.d-b.d)){const li=document.createElement('li');const q=t.ph.find(q=>q.f===x.f);
+    li.textContent=`J${x.d} : ${fmt(x.kg/S.sack,x.kg%S.sack?1:0)} sac${x.kg>S.sack?'s':''} ${q?q.n.toLowerCase():x.f}`;
+    const b=document.createElement('button');b.type='button';b.textContent='\u00d7';b.setAttribute('aria-label','Supprimer cet achat');
+    b.onclick=()=>{S.stock=S.stock.filter(y=>y!==x);render()};li.append(b);ul.append(li)}
+  $('stB').innerHTML=si.rows.map(r=>`<tr class="${r.q===p?'now':''}"><td><i style="background:var(${r.q.c})"></i>${r.q.n}</td><td class="num">${r.tracked?kgf(r.bought)+' kg':'—'}</td><td class="num">${r.tracked?kgf(r.eaten)+' kg':'—'}</td><td class="num ${r.tracked&&r.rest<0?'ko':''}">${!r.tracked?'—':r.rest<0?'manque '+kgf(-r.rest)+' kg':kgf(r.rest)+' kg'}</td><td class="num">${r.toBuy>0?Math.ceil(r.toBuy/S.sack-1e-9)+' sac'+(r.toBuy>S.sack?'s':''):'—'}</td></tr>`).join('');
+  const v=$('stV');
+  if(!si.track){v.hidden=true;$('stS').textContent='Notez vos achats de sacs : l\u2019application déduit chaque jour ce qui est mangé et vous prévient avant la rupture.'}
+  else{v.hidden=false;v.className='verdict '+(si.lvl||'ok');
+    v.textContent=si.warn||(si.left!==null&&d<Math.min(p.b,maxDay())?`Stock suffisant : environ ${si.left} jour${si.left>1?'s':''} d\u2019${p.f.toLowerCase()} en réserve.`:'Stock suffisant jusqu\u2019au prochain changement d\u2019aliment.');
+    $('stS').textContent='« Mangé » compte la ration de chaque jour depuis votre premier achat noté, jusqu\u2019à aujourd\u2019hui inclus, pertes déduites. Pour le stock déjà présent, notez-le comme un achat.'}
+}
+function renderFin(md,totS){
+  const F=S.fin,egg=S.type==='ponte',n=v=>+v||0,h=S.heads|0,ve=alive(md),we=wt(md)/1000;
+  $('fChickL').textContent=egg?'Prix d\u2019une poussine':S.type==='pintade'?'Prix d\u2019un pintadeau':'Prix d\u2019un poussin';
+  $('fSellRow').hidden=egg;$('fEggRow').hidden=!egg;
+  $('fSellL').textContent=F.mode==='tete'?'Prix de vente par tête':'Prix du kg vif';
+  for(const[k,id]of[['chick','fChick'],['vet','fVet'],['other','fOther'],['sell','fSell'],['egg','fEgg'],['ref','fRef']])if(document.activeElement!==$(id))$(id).value=F[k];
+  $('fMode').value=F.mode;
+  const cChick=h*n(F.chick),cFeed=S.price>0?totS*S.price:0,cVet=n(F.vet),cOth=n(F.other),ch=cChick+cFeed+cVet+cOth;
+  let rec=null,eggs=0,plat=0;
+  if(egg){for(let w=1;w<=lenOf();w++)eggs+=eggRate(w)*alive(w*7)*7;plat=eggs/30;if(n(F.egg)||n(F.ref))rec=plat*n(F.egg)+ve*n(F.ref)}
+  else if(n(F.sell))rec=F.mode==='tete'?ve*n(F.sell):ve*we*n(F.sell);
+  const pr=rec===null?null:rec-ch,F0=x=>fmt(x,0)+' F';
+  const tiles=[['',F0(ch),'charges totales'],['',rec===null?'—':F0(rec),rec===null?(egg?'recettes : saisissez le prix du plateau':'recettes : saisissez le prix de vente'):'recettes estimées'],
+    [pr===null?'':'main',pr===null?'—':(pr>=0?'+':'')+F0(pr),pr===null?'bénéfice estimé':pr>=0?'bénéfice estimé':'perte estimée'],
+    egg?['',plat?F0(ch/plat):'—','prix de revient d\u2019un plateau']:['',ve&&we?F0(ch/(ve*we)):'—','prix de revient du kg vif']];
+  $('fK').innerHTML=tiles.map(([c,b,l])=>`<div class="kp ${c}"><b class="num">${b}</b><span>${l}</span></div>`).join('');
+  const eq=[[egg?'Poussines':S.type==='pintade'?'Pintadeaux':'Poussins',h&&n(F.chick)?`${fmt(h)} × ${fmt(n(F.chick))} = ${F0(cChick)}`:'—'],
+    ['Aliment',S.price>0?`${totS} sacs × ${fmt(S.price)} = ${F0(cFeed)}`:'saisissez le prix du sac en haut'],
+    ['Vaccins et médicaments',cVet?F0(cVet):'—'],['Autres frais',cOth?F0(cOth):'—']];
+  if(egg)eq.push(['Œufs estimés sur le suivi',`${fmt(eggs)} (${fmt(plat)} plateaux)`]);
+  else eq.push(['Prix de revient par sujet vendu',ve?F0(ch/ve):'—']);
+  $('fEq').innerHTML=eq.map(([l,v])=>`<li><span>${l}</span><b class="num">${v}</b></li>`).join('');
+  const v=$('fV');
+  if(pr===null||!ch){v.hidden=true}else{v.hidden=false;
+    let be='';if(egg){if(plat)be=`prix du plateau d\u2019équilibre : ${F0(Math.max(0,(ch-ve*n(F.ref))/plat))}`}
+    else be=F.mode==='tete'?`prix d\u2019équilibre : ${F0(ch/Math.max(1,ve))} par tête`:`prix d\u2019équilibre : ${F0(ch/Math.max(.001,ve*we))} le kg vif`;
+    v.className='verdict '+(pr>=0?'ok':'ko');v.textContent=(pr>=0?`Bande rentable : ${F0(pr)} de bénéfice (${fmt(ch?pr/ch*100:0,0)} % des charges)`:`Bande à perte : ${F0(-pr)}`)+(be?' · '+be+'.':'.')}
+}
+function renderBandes(){
+  const sel=$('bSel');sel.textContent='';
+  ST.bandes.forEach((b,i)=>{const o=document.createElement('option');o.value=i;o.textContent=`${b.name} (${T[b.type].n})`;sel.append(o)});
+  sel.value=ST.cur;if(document.activeElement!==$('bName'))$('bName').value=S.name;
+  $('bDel').disabled=ST.bandes.length<2;
+  const bl=$('bList');bl.textContent='';
+  if(ST.bandes.length>1)ST.bandes.forEach((b,i)=>withB(b,()=>{const d=curDay(),k=g(d)*alive(d)/1000,btn=document.createElement('button');btn.type='button';
+    btn.setAttribute('aria-current',i===ST.cur);btn.textContent=`${b.name} · J${d} · ${fmt(alive(d))} têtes · ${kgf(k)} kg aujourd\u2019hui`;btn.onclick=()=>switchB(i);bl.append(btn)}));
+}
 const MEALS={
  b:[[7,[['06:00',1],['09:00',1],['12:00',1],['15:00',1],['18:00',1],['21:00',1]],'Première semaine : 6 petits repas pour que les petits trouvent toujours de l’aliment frais.'],
     [14,[['06:30',1],['10:30',1],['14:30',1],['18:30',1]],'Deuxième semaine : 4 repas égaux.'],
@@ -462,15 +646,21 @@ function renderMeals(d,kg,p){
 }
 let alarmOn=false,actx=null,fired=new Set();
 function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();[0,.35,.7,1.4,1.75,2.1].forEach(t=>{const o=actx.createOscillator(),g2=actx.createGain();o.frequency.value=880;o.connect(g2);g2.connect(actx.destination);g2.gain.setValueAtTime(.25,actx.currentTime+t);g2.gain.exponentialRampToValueAtTime(.001,actx.currentTime+t+.3);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.3)})}catch(e){}}
+function ring(title,txt){
+  $('ringT').textContent=title;$('ringD').textContent=txt;$('ring').hidden=false;beep();
+  try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(e){}
+  try{if(window.Notification&&Notification.permission==='granted')new Notification(title,{body:txt})}catch(e){}
+  document.title='\u23f0 '+title;
+}
 function tick(){
-  if(S.start){const f=dayFromStart();if(f&&f!==S.day&&f<=maxDay()){S.day=f;render()}}
-  const nm=nowMin(),dk=new Date().toDateString();
-  if(alarmOn)for(const m of cur.meals){const k=dk+m.t;if(mins(m.t)===nm&&!fired.has(k)){fired.add(k);
-    const txt=`${kgf(cur.kg*m.p)} kg d'${cur.feed.toLowerCase()} pour ${fmt(alive(cur.d))} têtes.`;
-    $('ringT').textContent=`Il est ${m.t} : c'est l'heure du repas`;$('ringD').textContent=txt;$('ring').hidden=false;beep();
-    try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(e){}
-    try{if(window.Notification&&Notification.permission==='granted')new Notification('Repas des volailles – '+m.t,{body:txt})}catch(e){}
-    document.title='⏰ Repas '+m.t;}}
+  let changed=false;
+  for(const b of ST.bandes)withB(b,()=>{if(S.start){const f=dayFromStart();if(f&&f!==S.day&&f<=maxDay()){S.day=f;changed=true}}});
+  if(changed){render();return}
+  const nm=nowMin(),dk=new Date().toDateString(),multi=ST.bandes.length>1;
+  if(alarmOn)for(const b of ST.bandes)withB(b,()=>{const d=S.day,p=phase(d),kd=g(d)*alive(d)/1000,pre=multi?S.name+' : ':'';
+    for(const m of plan(d).meals){const k=b.id+dk+m.t;if(mins(m.t)===nm&&!fired.has(k)){fired.add(k);
+      ring(`${pre}il est ${m.t}, c'est l'heure du repas`,`${kgf(kd*m.p)} kg d'${p.f.toLowerCase()} pour ${fmt(alive(d))} têtes.`)}}
+    for(const v of vaccList())if(v.d===d&&!S.vacc[v.d]&&mins(ST.vHour)===nm){const k=b.id+dk+'v'+v.d;if(!fired.has(k)){fired.add(k);ring(`${pre}vaccin du jour ${d}`,`${v.n} – ${v.h}.`)}}});
   renderMeals(S.day,cur.kg,phase(S.day));
 }
 $('aBtn').onclick=async()=>{alarmOn=!alarmOn;$('aBtn').setAttribute('aria-pressed',alarmOn);$('aBtn').textContent=alarmOn?'Alarme activée — toucher pour arrêter':'Activer l’alarme des repas';
@@ -487,28 +677,32 @@ async function scheduleNative(){
   try{
     const pend=await LN.getPending();
     if(pend.notifications&&pend.notifications.length)await LN.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
-    if(!S.natAlarm)return;
-    const now=new Date(),list=[];let id=1;
-    for(let k=0;k<14;k++){const d=S.day+k;if(d>maxDay())break;const p=phase(d),pl=plan(d),kd=g(d)*alive(d)/1000;
-      for(const m of pl.meals){const[h,mi]=m.t.split(':').map(Number);const at=new Date(now.getFullYear(),now.getMonth(),now.getDate()+k,h,mi,0);if(at<=now)continue;
-        list.push({id:id++,title:`Repas des volailles – ${m.t}`,body:`Jour ${d} : donnez ${kgf(kd*m.p)} kg d'${p.f.toLowerCase()} (${fmt(alive(d))} têtes).`,schedule:{at,allowWhileIdle:true},channelId:'repas'})}}
-    if(list.length)await LN.schedule({notifications:list});
+    if(!ST.natAlarm)return;
+    const now=new Date(),all=[],multi=ST.bandes.length>1;
+    const atDay=(k,t)=>{const[h,mi]=t.split(':').map(Number);return new Date(now.getFullYear(),now.getMonth(),now.getDate()+k,h,mi,0)};
+    for(const b of ST.bandes)withB(b,()=>{const pre=multi?S.name+' – ':'',md=maxDay(),d0=S.day,VL=vaccList();
+      for(let d=d0;d<=md&&d-d0<400;d++){const k=d-d0,p=phase(d),kd=g(d)*alive(d)/1000;
+        for(const m of plan(d).meals){const at=atDay(k,m.t);if(at>now)all.push({at,title:`${pre}Repas de ${m.t}`,body:`Jour ${d} : donnez ${kgf(kd*m.p)} kg d'${p.f.toLowerCase()} (${fmt(alive(d))} têtes).`})}
+        for(const v of VL)if(v.d===d&&!S.vacc[v.d]){const at=atDay(k,ST.vHour);if(at>now)all.push({at,title:`${pre}Vaccin du jour ${d}`,body:`${v.n} – ${v.h}.`})}}});
+    all.sort((a,b)=>a.at-b.at);
+    const list=all.slice(0,400).map((n,i)=>({id:i+1,title:n.title,body:n.body,schedule:{at:n.at,allowWhileIdle:true},channelId:'repas'}));
+    for(let i=0;i<list.length;i+=100)await LN.schedule({notifications:list.slice(i,i+100)});
     const last=list.at(-1);
-    $('aMsg').textContent=list.length?`${list.length} alarmes programmées jusqu'au ${last.schedule.at.toLocaleDateString('fr-FR')}. Elles sonnent même application fermée. Ouvrez l'application au moins une fois par semaine pour les prolonger.`:'Aucun repas à venir dans la bande.';
+    $('aMsg').textContent=list.length?`${list.length} alarmes (repas et vaccins) programmées jusqu'au ${last.schedule.at.toLocaleDateString('fr-FR')}${all.length>list.length?'. Elles se prolongent à chaque ouverture de l\u2019application':', fin de bande comprise'}. Elles sonnent même application fermée.`:'Aucun repas à venir dans vos bandes.';
   }catch(e){$('aMsg').textContent='Impossible de programmer les alarmes : '+(e&&e.message||e)}
 }
-const reschedule=()=>{if(!LN||!S.natAlarm)return;clearTimeout(schedT);schedT=setTimeout(scheduleNative,800)};
+const reschedule=()=>{if(!LN||!ST.natAlarm)return;clearTimeout(schedT);schedT=setTimeout(scheduleNative,800)};
 if(LN){
-  const setBtn=()=>{$('aBtn').setAttribute('aria-pressed',!!S.natAlarm);$('aBtn').textContent=S.natAlarm?'Alarmes du téléphone activées — toucher pour arrêter':'Activer les alarmes du téléphone'};
+  const setBtn=()=>{$('aBtn').setAttribute('aria-pressed',!!ST.natAlarm);$('aBtn').textContent=ST.natAlarm?'Alarmes du téléphone activées — toucher pour arrêter':'Activer les alarmes du téléphone'};
   setBtn();
-  $('aMsg').textContent=S.natAlarm?'Alarmes du téléphone actives : elles sonnent même application fermée.':'Les alarmes du téléphone sonnent à chaque repas, même quand l’application est fermée.';
+  $('aMsg').textContent=ST.natAlarm?'Alarmes du téléphone actives : elles sonnent même application fermée.':'Les alarmes du téléphone sonnent à chaque repas, même quand l’application est fermée.';
   $('aBtn').onclick=async()=>{
-    if(!S.natAlarm){
+    if(!ST.natAlarm){
       try{const r=await LN.requestPermissions();if(r.display!=='granted'){$('aMsg').textContent='Autorisez les notifications pour « Ration avicole » dans les réglages du téléphone, puis réessayez.';return}}catch(e){}
-      try{await LN.createChannel({id:'repas',name:'Repas des volailles',description:'Alarmes des heures de repas',importance:5,visibility:1,vibration:true})}catch(e){}
+      try{await LN.createChannel({id:'repas',name:'Repas des volailles',description:'Alarmes des heures de repas',importance:5,visibility:1,vibration:true,description:'Alarmes des repas et des vaccins'})}catch(e){}
       try{const x=await LN.checkExactNotificationSetting();if(x&&x.exact_alarm&&x.exact_alarm!=='granted'){$('aMsg').textContent='Autorisez « Alarmes et rappels » pour l’application, puis revenez et touchez à nouveau le bouton.';await LN.changeExactNotificationSetting();return}}catch(e){}
-      S.natAlarm=true;save();setBtn();scheduleNative();
-    }else{S.natAlarm=false;save();setBtn();scheduleNative();$('aMsg').textContent='Alarmes du téléphone arrêtées.'}
+      ST.natAlarm=true;save();setBtn();scheduleNative();
+    }else{ST.natAlarm=false;save();setBtn();scheduleNative();$('aMsg').textContent='Alarmes du téléphone arrêtées.'}
   };
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();reschedule()}});
 }
@@ -536,10 +730,22 @@ function draw(){
 const ro=new ResizeObserver(draw);ro.observe(svg);
 
 function syncDay(){const f=dayFromStart();if(f!==null)S.day=Math.max(1,f)}
-$('heads').value=S.heads;$('lg').value=S.lg;$('la').value=S.la;
+function loadInputs(){$('heads').value=S.heads;$('lg').value=S.lg;$('la').value=S.la;$('start').value=S.start;$('sack').value=S.sack;$('adj').value=S.adj;$('price').value=S.price;if(S.start)syncDay()}
+function switchB(i){ST.cur=i;S=ST.bandes[i];loadInputs();render()}
+loadInputs();
 $('lg').oninput=e=>{S.lg=e.target.value;render()};$('la').oninput=e=>{S.la=e.target.value;render()};
-$('start').value=S.start;$('sack').value=S.sack;$('adj').value=S.adj;$('price').value=S.price;
-if(S.start)syncDay();
+$('bSel').onchange=e=>switchB(+e.target.value);
+$('bName').oninput=e=>{S.name=e.target.value.slice(0,40)||'Bande';renderBandes();save()};
+$('bNew').onclick=()=>{const n=ST.bandes.length;const b=fixB({type:S.type,sack:S.sack,price:S.price,adj:S.adj},n);let k=n+1;while(ST.bandes.some(x=>x.name===b.name))b.name='Bande '+(++k);ST.bandes.push(b);switchB(n);$('heads').focus();$('heads').select()};
+let delT=null;$('bDel').onclick=()=>{if(ST.bandes.length<2)return;const btn=$('bDel');
+  if(!delT){btn.textContent='Confirmer la suppression';delT=setTimeout(()=>{delT=null;btn.textContent='Supprimer'},4000);return}
+  clearTimeout(delT);delT=null;btn.textContent='Supprimer';ST.bandes.splice(ST.cur,1);switchB(Math.max(0,ST.cur-1))};
+$('vHour').onchange=e=>{if(e.target.value){ST.vHour=e.target.value;render()}};
+$('stAdd').onclick=()=>{const n=+$('stN').value,dd=(+$('stD').value|0)||S.day;if(!(n>0))return $('stN').focus();
+  S.stock.push({d:dd,f:$('stF').value,kg:n*S.sack});$('stN').value='';$('stD').value='';render()};
+$('stN').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('stAdd').click()}};
+for(const[k,id]of[['chick','fChick'],['vet','fVet'],['other','fOther'],['sell','fSell'],['egg','fEgg'],['ref','fRef']])$(id).oninput=e=>{S.fin[k]=e.target.value;render()};
+$('fMode').onchange=e=>{S.fin.mode=e.target.value;render()};
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{S.type=b.dataset.t;if(S.start)syncDay();render()});
 $('heads').oninput=e=>{S.heads=+e.target.value||0;render()};
 $('start').onchange=e=>{S.start=e.target.value;syncDay();render()};
@@ -564,6 +770,87 @@ $('copy').onclick=async()=>{
   for(const tr of $('tb').rows)lines.push([...tr.cells].map(c=>c.textContent).join('\t'));
   try{await navigator.clipboard.writeText(lines.join('\n'));$('cpMsg').textContent='Copié.'}catch(e){$('cpMsg').textContent='Copie refusée par le navigateur.'}
 };
+// ===== Fichiers : fiche PDF et sauvegarde =====
+let DL=null;try{if(window.claude&&claude.use)claude.use('downloads').then(x=>{DL=x}).catch(()=>{})}catch(e){}
+const plug=n=>(Capacitor.Plugins&&Capacitor.Plugins[n])||Capacitor.registerPlugin(n);
+const b64of=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
+async function deliver(name,blob){
+  if(NATIVE){const r=await plug('Filesystem').writeFile({path:name,data:await b64of(blob),directory:'CACHE'});
+    await plug('Share').share({title:name,url:r.uri,dialogTitle:'Enregistrer, envoyer ou imprimer'});return'Choisissez où enregistrer ou envoyer le fichier (ou « Imprimer »).'}
+  if(DL){try{await DL.save({filename:name,data:blob});return'Fichier enregistré dans vos téléchargements.'}catch(e){if(e&&e.code==='declined')return'Téléchargement annulé.';if(!['unavailable','host_unavailable','not_granted','capability_disabled','capability_removed'].includes(e&&e.code))throw e}}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);
+  return'Fichier proposé au téléchargement.'}
+const msg=t=>{$('ioMsg').textContent=t};
+const stamp=()=>{const t=new Date();return`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};
+const slug=x=>String(x).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')||'bande';
+let jsP=null;
+async function getPDF(){if(window.jspdf)return window.jspdf.jsPDF;
+  const load=src=>new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=rej;document.head.append(e)});
+  try{await load('jspdf.umd.min.js')}catch(e){await load('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')}
+  return window.jspdf.jsPDF}
+const P=x=>String(x).replace(/[’‘]/g,"'").replace(/[–—]/g,'-').replace(/œ/g,'oe').replace(/Œ/g,'OE').replace(/[   ]/g,' ').replace(/×/g,'x').replace(/[^\x00-\xff]/g,'');
+async function buildPDF(){
+  const J=await getPDF(),doc=new J({unit:'mm',format:'a4'}),W=210,M=12,t=ty(),md=maxDay(),d=S.day;let y=M;
+  const np=()=>{doc.addPage();y=M};
+  const tx=(v,x,yy,o)=>doc.text(P(v),x,yy,o);
+  const head=v=>{if(y>262)np();y+=3;doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(29,22,7);tx(v,M,y+5);y+=8;doc.setFont('helvetica','normal');doc.setFontSize(9)};
+  const para=v=>{for(const l of doc.splitTextToSize(P(v),W-2*M)){if(y>285)np();tx(l,M,y+3.5);y+=4.6}};
+  function table(cols,rows){const rh=6.2;
+    const hdr=()=>{doc.setFillColor(245,184,46);doc.rect(M,y,W-2*M,rh,'F');doc.setFont('helvetica','bold');let x=M;
+      for(const c of cols){c.al==='r'?tx(c.h,x+c.w-1.5,y+4.3,{align:'right'}):tx(c.h,x+1.5,y+4.3);x+=c.w}doc.setFont('helvetica','normal');y+=rh};
+    hdr();
+    for(const r of rows){if(y+rh>287){np();hdr()}
+      if(r.hl){doc.setFillColor(253,240,205);doc.rect(M,y,W-2*M,rh,'F')}
+      let x=M;cols.forEach((c,i)=>{const v=r.c[i];
+        if(v==='[]'){doc.setDrawColor(60);doc.rect(x+c.w/2-2,y+1.1,4,4)}
+        else{const sv=doc.splitTextToSize(P(v??''),c.w-3)[0]||'';c.al==='r'?tx(sv,x+c.w-1.5,y+4.3,{align:'right'}):tx(sv,x+1.5,y+4.3)}x+=c.w});
+      doc.setDrawColor(225);doc.line(M,y+rh,W-M,y+rh);y+=rh}
+    y+=2}
+  // en-tête
+  doc.setFillColor(245,184,46);doc.rect(0,0,W,24,'F');doc.setTextColor(29,22,7);
+  doc.setFont('helvetica','bold');doc.setFontSize(18);tx('Fiche d\'élevage – '+S.name,M,11);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);
+  tx(`${t.n} · ${fmt(S.heads|0)} têtes au départ · ${fmt(alive(d))} vivantes au jour ${d} · arrivée : ${S.start?parseD(S.start).toLocaleDateString('fr-FR'):'non renseignée'} · durée : ${t.wk?lenOf()+' semaines':lenOf()+' jours'}`,M,18);
+  y=30;doc.setFontSize(8.5);doc.setTextColor(90);tx(`Imprimée le ${new Date().toLocaleDateString('fr-FR')} avec Ration avicole. Quantités pour les têtes vivantes, pertes déduites. Cochez chaque case quand c'est fait.`,M,y);y+=4;doc.setTextColor(29,22,7);
+  // horaires
+  head('Horaires des repas');
+  const g0=S.type==='ponte'?'p':'b';let a0=1;
+  MEALS[g0].forEach((L,i)=>{if(a0>md)return;const b0=Math.min(L[0],md),ov=S.hours[g0+i]||[],sum=L[1].reduce((q,x)=>q+x[1],0);
+    para(`Jours ${a0} à ${b0} : `+L[1].map((x,j)=>`${ov[j]||x[0]} (${fmt(x[1]/sum*100,0)} %)`).join(' · '));a0=L[0]+1});
+  // programme
+  head(t.wk?'Programme alimentaire semaine par semaine':'Programme alimentaire jour par jour');
+  if(!t.wk){table([{h:'Jour',w:13},{h:'Date',w:26},{h:'Aliment',w:60},{h:'g/tête',w:17,al:'r'},{h:'kg/jour',w:20,al:'r'},{h:'kg par repas',w:38,al:'r'},{h:'Fait',w:12}],
+    Array.from({length:md},(_,k)=>{const i=k+1,kd=g(i)*alive(i)/1000,ms=plan(i).meals,eq=ms.every(m=>Math.abs(m.p-ms[0].p)<1e-6);
+      return{hl:i===d,c:['J'+i,dateOf(i),phase(i).f,fmt(g(i),0),kgf(kd),eq?`${ms.length} x ${kgf(kd*ms[0].p)}`:ms.map(m=>kgf(kd*m.p)).join(' / '),'[]']}}))}
+  else{table([{h:'Sem.',w:13},{h:'Du',w:26},{h:'Aliment',w:62},{h:'g/tête/jour',w:22,al:'r'},{h:'kg/jour',w:20,al:'r'},{h:'kg semaine',w:31,al:'r'},{h:'Fait',w:12}],
+    Array.from({length:lenOf()},(_,k)=>{const w=k+1,a=w*7-6;let kw=0;for(let i=a;i<a+7;i++)kw+=g(i)*alive(i)/1000;
+      return{hl:d>=a&&d<a+7,c:['S'+w,dateOf(a),phase(a).f,fmt(g(a),0),kgf(kw/7),kgf(kw),'[]']}}))}
+  // vaccins
+  head('Vaccins et soins');
+  table([{h:'Jour',w:13},{h:'Date',w:26},{h:'Vaccin ou soin',w:72},{h:'Comment',w:63},{h:'Fait',w:12}],
+    vaccList().map(v=>({hl:v.d===d,c:['J'+v.d,dateOf(v.d),v.n,v.h,S.vacc[v.d]?'oui':'[]']})));
+  para('Programme indicatif : faites-le valider par votre vétérinaire. Vaccinez des sujets en bonne santé, avec une eau propre sans chlore, bue en moins de 2 heures.');
+  // achats
+  head('Aliment à acheter pour la bande');
+  let tk=0,ts=0;
+  table([{h:'Phase',w:30},{h:'Aliment',w:70},{h:'Période',w:36},{h:'kg',w:22,al:'r'},{h:'Sacs de '+S.sack+' kg',w:28,al:'r'}],
+    t.ph.filter(q=>q.a<=md).map(q=>{const e=Math.min(q.b,md);let k=0;for(let i=q.a;i<=e;i++)k+=g(i)*alive(i)/1000;const sc=Math.ceil(k/S.sack-1e-9);tk+=k;ts+=sc;
+      return{c:[q.n,q.f,t.wk?`sem. ${Math.ceil(q.a/7)} à ${Math.ceil(e/7)}`:`J${q.a} à J${e}`,kgf(k),String(sc)]}}));
+  para(`Total : ${kgf(tk)} kg, soit ${ts} sacs${S.price>0?`, environ ${fmt(ts*S.price,0)} FCFA`:''}. Eau : prévoir environ 1,8 litre par kg d'aliment, 2 à 2,5 litres par forte chaleur.`);
+  const pages=doc.getNumberOfPages();for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(120);tx(`${S.name} – page ${i}/${pages}`,W-M,292,{align:'right'})}
+  return doc.output('blob')}
+$('pdfBtn').onclick=async()=>{const b=$('pdfBtn');b.disabled=true;msg('Préparation de la fiche PDF…');
+  try{const blob=await buildPDF();msg(await deliver(`fiche-${slug(S.name)}-${stamp()}.pdf`,blob))}
+  catch(e){msg('La fiche n’a pas pu être créée'+(navigator.onLine===false?' : connectez-vous une fois à internet pour charger l’outil PDF.':' : '+(e&&e.message||'erreur inconnue')+'.'))}
+  finally{b.disabled=false}};
+$('expBtn').onclick=async()=>{try{msg(await deliver(`ration-avicole-sauvegarde-${stamp()}.json`,new Blob([JSON.stringify({app:'ration-avicole',version:2,...ST},null,1)],{type:'application/json'})))}catch(e){msg('Sauvegarde impossible : '+(e&&e.message||e))}};
+let undoST=null;
+$('impBtn').onclick=()=>$('impF').click();
+$('impF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const o=JSON.parse(await f.text());if(!o||!(Array.isArray(o.bandes)||o.type))throw new Error('ce fichier n’est pas une sauvegarde Ration avicole');
+    undoST=JSON.stringify(ST);ST=loadStore(o);switchB(ST.cur);msg(`Sauvegarde importée : ${ST.bandes.length} bande${ST.bandes.length>1?'s':''}.`);$('ioUndo').hidden=false}
+  catch(err){msg('Import impossible : '+(err&&err.message||err)+'.')}};
+$('ioUndo').onclick=()=>{if(!undoST)return;ST=loadStore(JSON.parse(undoST));undoST=null;switchB(ST.cur);$('ioUndo').hidden=true;msg('Import annulé : vos données précédentes sont revenues.')};
 new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 render();
 }
