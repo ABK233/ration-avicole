@@ -68,6 +68,14 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .alert{background:var(--on);color:#fff4d6;border-radius:14px;padding:10px 14px;font-size:15px}
 .alert:empty{display:none}
 .tip{font-size:15px}
+.more{border:1.5px solid var(--line);border-radius:14px;padding:0 14px;background:var(--bg)}
+.more summary{min-height:48px;display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;list-style:none}
+.more summary::-webkit-details-marker{display:none}
+.more summary::after{content:'+';margin-left:auto;font:800 22px Archivo,sans-serif}
+.more[open] summary::after{content:'\2212'}
+.more[open]{padding-bottom:14px}.more>.f2+.f2{margin-top:12px}
+.bman{flex:1 1 260px}.bman[open]{flex-basis:100%}
+@media(max-width:760px){.hero .panel{order:-1}.top .intro{display:none}.top h1{font-size:30px}}
 .bbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:18px}
 .bbar .fld{flex:1 1 200px}
 .sbtn{font:600 15px Inter,sans-serif;min-height:48px;padding:0 16px;border-radius:12px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
@@ -76,14 +84,42 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .blist button{font:500 14px Inter,sans-serif;min-height:40px;padding:6px 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer;text-align:left}
 .blist button[aria-current=true]{border-color:var(--maize);background:var(--maize);color:var(--on);font-weight:600}
 </style>
-<section class="band top"><div class="wrap">
+<style>
+[data-tab]:not(.on){display:none}
+.tabs{position:sticky;top:0;z-index:40;display:flex;gap:4px;padding:8px max(5vw,16px);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs a{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;color:var(--ink);text-decoration:none;font:600 15px Inter,sans-serif;position:relative}
+.tabs a svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs a[aria-current=page]{background:var(--maize);color:var(--on)}
+.tabs a .dot{position:absolute;top:6px;left:28px;width:10px;height:10px;border-radius:50%;background:var(--red);border:2px solid var(--bg)}
+.tabs a .dot[hidden]{display:none}
+@media(max-width:760px){
+  .tabs{position:fixed;top:auto;bottom:0;left:0;right:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));border-bottom:0;border-top:1px solid var(--line);justify-content:space-around;gap:0;overflow:visible}
+  .tabs a{flex:1 1 0;flex-direction:column;gap:2px;min-height:54px;padding:4px 2px;font-size:11px;justify-content:center;border-radius:10px}
+  .tabs a .dot{left:calc(50% + 4px);top:4px}
+  body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  #ring{bottom:calc(84px + env(safe-area-inset-bottom))}
+}
+</style>
+<nav class="tabs" id="tabs" aria-label="Sections">
+  <a href="#jour" data-t="jour"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Aujourd'hui</span></a>
+  <a href="#vaccins" data-t="vaccins"><svg viewBox="0 0 24 24"><path d="M18 2l4 4M17 7l3-3M19 9l-9 9-4 0 0-4 9-9zM8 14l2 2M2 22l4-4"/></svg><span>Vaccins</span><i class="dot" id="dotV" hidden></i></a>
+  <a href="#aliment" data-t="aliment"><svg viewBox="0 0 24 24"><path d="M6 3h12l-1 4H7zM7 7l-2 14h14L17 7"/><path d="M9 12h6"/></svg><span>Aliment</span><i class="dot" id="dotS" hidden></i></a>
+  <a href="#croissance" data-t="croissance"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16l4-5 4 3 6-8"/><path d="M15 6h4v4"/></svg><span>Croissance</span></a>
+  <a href="#bilan" data-t="bilan"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Bilan</span></a>
+  <a href="#programme" data-t="programme"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Programme</span></a>
+</nav>
+<section data-tab="jour" class="band top"><div class="wrap">
   <h1>Ration avicole du jour</h1>
-  <p class="mut">Saisissez votre nombre de têtes : l'application vous dit quel aliment donner et combien de kilos, du 1<sup>er</sup> jour jusqu'à la fin de la bande.</p>
+  <p class="mut intro">Saisissez votre nombre de têtes : l'application vous dit quel aliment donner et combien de kilos, du 1<sup>er</sup> jour jusqu'à la fin de la bande.</p>
   <div class="bbar">
     <div class="fld"><label for="bSel">Bande suivie</label><select id="bSel"></select></div>
-    <div class="fld"><label for="bName">Nom de la bande</label><input id="bName" maxlength="40" autocomplete="off"></div>
-    <button type="button" class="sbtn dark" id="bNew">+ Nouvelle bande</button>
-    <button type="button" class="sbtn warn" id="bDel">Supprimer</button>
+    <details class="more bman"><summary>Gérer les bandes</summary>
+      <div class="bbar" style="margin-top:0">
+        <div class="fld"><label for="bName">Nom de la bande</label><input id="bName" maxlength="40" autocomplete="off"></div>
+        <button type="button" class="sbtn dark" id="bNew">+ Nouvelle bande</button>
+        <button type="button" class="sbtn warn" id="bDel">Supprimer</button>
+      </div>
+    </details>
   </div>
   <div class="blist" id="bList"></div>
   <div class="hero">
@@ -101,6 +137,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
           <div class="step"><button type="button" id="dm" aria-label="Jour précédent">−</button><input id="day" type="number" inputmode="numeric" min="1" value="1"><button type="button" id="dp" aria-label="Jour suivant">+</button></div>
         </div>
       </div>
+      <details class="more" id="moreSet"><summary id="moreSum">Réglages : durée, sac, prix, chaleur</summary>
       <div class="f2">
         <div><label for="len" id="lenL">Durée de la bande (jours)</label><input id="len" type="number" inputmode="numeric" min="7" value="42"></div>
         <div><label for="sack">Taille du sac</label><select id="sack"><option value="50">Sac de 50 kg</option><option value="25">Sac de 25 kg</option></select></div>
@@ -110,6 +147,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
         <div><label for="price">Prix du sac (FCFA)</label><input id="price" type="number" inputmode="numeric" min="0" placeholder="facultatif"></div>
       </div>
       <p class="hint">Le jour d'âge se calcule depuis la date d'arrivée ; vous pouvez aussi le changer avec − et +.</p>
+      </details>
       <div class="mort">
         <label for="mN">Pertes (mortalité)</label>
         <div class="mrow"><input id="mDay" type="number" inputmode="numeric" min="1" placeholder="Jour" aria-label="Jour de la perte"><input id="mN" type="number" inputmode="numeric" min="1" placeholder="Nombre de morts"><button type="button" id="mAdd">Ajouter</button></div>
@@ -150,7 +188,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 #ring button{font:600 16px Inter,sans-serif;min-height:46px;border-radius:12px;border:0;background:#fff;color:#1d1607;cursor:pointer}
 @keyframes pop{from{transform:translateY(30px);opacity:0}}
 </style>
-<section class="band" style="background:var(--soft)"><div class="wrap">
+<section data-tab="jour" class="band" style="background:var(--soft)"><div class="wrap">
   <h2>Horaires des repas</h2>
   <p class="mut" id="hS"></p>
   <div class="meals" id="meals"></div>
@@ -168,7 +206,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .vi input[type=checkbox]{width:24px;height:24px;min-height:0;padding:0;accent-color:var(--ink)}
 @media(max-width:520px){.vi{grid-template-columns:52px minmax(0,1fr)}.vi .ck{grid-column:2}}
 </style>
-<section class="band"><div class="wrap">
+<section data-tab="vaccins" class="band"><div class="wrap">
   <h2>Vaccins et soins</h2>
   <p class="mut" id="vS"></p>
   <div style="max-width:260px;margin-top:12px"><label for="vHour">Heure du rappel des vaccins</label><input id="vHour" type="time"></div>
@@ -182,7 +220,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:10px}
 .leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 </style>
-<section class="band curve"><div class="wrap">
+<section data-tab="programme" class="band curve"><div class="wrap">
   <h2 id="cT">La ration grandit avec les poulets</h2>
   <p class="mut" id="cS"></p>
   <div class="fig"><svg id="chart" role="img" aria-label="Kilos d'aliment par jour sur toute la bande"></svg></div>
@@ -200,14 +238,14 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .tot{margin-top:16px;font-size:17px}
 .tot b{font-family:Archivo,sans-serif}
 </style>
-<section class="band" style="background:var(--soft)"><div class="wrap">
+<section data-tab="aliment" class="band" style="background:var(--soft)"><div class="wrap">
   <h2>Ce qu'il faut acheter pour toute la bande</h2>
   <p class="mut">Quantités par type d'aliment, arrondies au sac supérieur.</p>
   <div class="phases" id="phases"></div>
   <p class="tot" id="tot"></p>
 </div></section>
 
-<section class="band"><div class="wrap">
+<section data-tab="aliment" class="band"><div class="wrap">
   <h2>Stock d'aliment</h2>
   <p class="mut" id="stS">Notez vos achats de sacs : l'application déduit chaque jour ce qui est mangé et vous prévient avant la rupture.</p>
   <div class="dgrid">
@@ -248,7 +286,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:
 .proj:empty{display:none}
 .ok{color:light-dark(#3d6b1f,#9fd36a);font-weight:600}.ko{color:var(--red);font-weight:600}
 </style>
-<section class="band"><div class="wrap">
+<section data-tab="croissance" class="band"><div class="wrap">
   <h2 id="wT">Poids attendu et pesées</h2>
   <p class="mut" id="wS"></p>
   <div class="kpis" id="kpis"></div>
@@ -274,7 +312,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:
 .eq{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
 .eq li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:6px 0}
 </style>
-<section class="band" style="background:var(--soft)"><div class="wrap">
+<section data-tab="croissance" class="band" style="background:var(--soft)"><div class="wrap">
   <h2>Place dans le poulailler</h2>
   <p class="mut" id="dS"></p>
   <div class="dgrid">
@@ -291,7 +329,28 @@ td i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:
   </div>
 </div></section>
 
-<section class="band"><div class="wrap">
+<section data-tab="bilan" class="band" style="background:var(--soft)"><div class="wrap">
+  <h2>Planifier avec mon budget</h2>
+  <p class="mut">Entrez la somme que vous voulez investir : l'application calcule combien de sujets vous pouvez élever, l'aliment à acheter, les frais et le bénéfice attendu.</p>
+  <div class="dgrid">
+    <div class="mort" style="background:var(--bg)">
+      <div class="big"><label for="gB">Budget à investir (FCFA)</label><input id="gB" type="number" inputmode="numeric" min="0" placeholder="ex. 1500000"></div>
+      <div class="f2" style="margin-top:10px"><div><label for="gT">Élevage</label><select id="gT"></select></div><div><label for="gL" id="gLL">Durée (jours)</label><input id="gL" type="number" inputmode="numeric" min="1"></div></div>
+      <div class="f2" style="margin-top:10px"><div><label for="gC" id="gCL">Prix d'un poussin</label><input id="gC" type="number" inputmode="numeric" min="0" placeholder="FCFA"></div><div><label for="gP" id="gPL">Prix du sac de 50 kg</label><input id="gP" type="number" inputmode="numeric" min="0" placeholder="FCFA"></div></div>
+      <div class="f2" style="margin-top:10px"><div><label for="gV">Vaccins et soins par tête</label><input id="gV" type="number" inputmode="numeric" min="0" placeholder="FCFA"></div><div><label for="gO">Autres frais par tête</label><input id="gO" type="number" inputmode="numeric" min="0" placeholder="FCFA"></div></div>
+      <div class="f2" style="margin-top:10px"><div><label for="gM">Pertes prévues (%)</label><input id="gM" type="number" inputmode="decimal" min="0" max="50" step="0.5"></div><div><label for="gS" id="gSL">Prix de vente du kg vif</label><input id="gS" type="number" inputmode="numeric" min="0" placeholder="FCFA"></div></div>
+      <p class="hint">Les autres frais comprennent litière, transport, électricité, main-d'œuvre. Les valeurs par défaut (150 F de vaccins et 100 F de frais par tête, 5 % de pertes) sont des estimations : mettez vos propres chiffres.</p>
+    </div>
+    <div>
+      <div class="kpis" id="gK" style="margin-top:0;grid-template-columns:repeat(2,minmax(0,1fr))"></div>
+      <div class="verdict" id="gVd" hidden></div>
+      <ul class="eq" id="gEq"></ul>
+      <button type="button" class="sbtn dark" id="gGo" style="margin-top:14px" hidden>Créer cette bande avec ces chiffres</button>
+    </div>
+  </div>
+</div></section>
+
+<section data-tab="bilan" class="band"><div class="wrap">
   <h2>Bilan financier de la bande</h2>
   <p class="mut" id="fS">Estimation en FCFA. Le coût de l'aliment utilise le prix du sac saisi en haut de la page.</p>
   <div class="dgrid">
@@ -305,7 +364,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:
   </div>
 </div></section>
 
-<section class="band"><div class="wrap">
+<section data-tab="programme" class="band"><div class="wrap">
   <h2 id="tT">Programme jour par jour</h2>
   <p class="mut">La ligne jaune est votre jour actuel.</p>
   <div class="tbl scroll"><table><thead><tr><th id="th1">Jour</th><th>Aliment</th><th>g / tête</th><th>kg / jour</th><th id="th5">kg cumulés</th></tr></thead><tbody id="tb"></tbody></table></div>
@@ -313,7 +372,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:
   <p class="note">Repères indicatifs tirés des guides d'élevage courants (Cobb/Ross pour le poulet de chair, souches rustiques de type Sasso ou Goliath pour le poulet local amélioré, pintade de chair élevée sur 12 semaines, ISA Brown/Lohmann pour la ponte). La consommation réelle varie avec la souche, la chaleur et la qualité de l'aliment : suivez aussi la fiche de votre fabricant d'aliment et observez vos mangeoires. Donnez toujours de l'eau propre à volonté ; par forte chaleur, les volailles boivent 2 à 2,5 fois plus que ce qu'elles mangent.</p>
 </div></section>
 
-<section class="band" style="background:var(--soft)"><div class="wrap">
+<section data-tab="programme" class="band" style="background:var(--soft)"><div class="wrap">
   <h2>Fiche à imprimer et sauvegarde</h2>
   <p class="mut">La fiche PDF reprend le programme alimentaire, les horaires des repas, les vaccins et les achats d'aliment, avec des cases à cocher. Imprimez-la et affichez-la dans le poulailler.</p>
   <div class="bbar">
@@ -445,6 +504,7 @@ function render(){
   const md=maxDay();S.day=Math.min(Math.max(1,S.day|0),md);const d=S.day,n=alive(d);
   const p=phase(d),gr=g(d),kg=gr*n/1000,t=ty();
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===S.type));
+  $('moreSum').textContent=`Réglages : ${t.wk?lenOf()+' semaines':lenOf()+' jours'} · sac de ${S.sack} kg${S.price>0?' à '+fmt(+S.price)+' F':''}${S.adj!=1?' · '+$('adj').selectedOptions[0].textContent.split(' (')[0].toLowerCase():''}`;
   $('lenL').textContent=t.wk?'Durée du suivi (semaines)':'Durée de la bande (jours)';
   if(document.activeElement!==$('len'))$('len').value=lenOf();
   if(document.activeElement!==$('day'))$('day').value=d;
@@ -487,6 +547,8 @@ function render(){
   renderStock(d,si);
   renderFin(md,totS);
   renderBandes();
+  renderPlan();
+  if(typeof dots==='function')try{dots()}catch(e){}
   $('cT').textContent=S.type==='ponte'?'La ration grandit jusqu’à la ponte':`La ration grandit avec les ${S.type==='pintade'?'pintades':'poulets'}`;
   $('cS').textContent=`${t.n} : kg d'aliment par jour pour les têtes vivantes ; le trait rouge marque le jour ${d}.`;
   $('leg').innerHTML=t.ph.filter(q=>q.a<=md).map(q=>`<span><i style="background:var(${q.c})"></i>${q.n}</span>`).join('');
@@ -623,6 +685,50 @@ function renderBandes(){
   if(ST.bandes.length>1)ST.bandes.forEach((b,i)=>withB(b,()=>{const d=curDay(),k=g(d)*alive(d)/1000,btn=document.createElement('button');btn.type='button';
     btn.setAttribute('aria-current',i===ST.cur);btn.textContent=`${b.name} · J${d} · ${fmt(alive(d))} têtes · ${kgf(k)} kg aujourd\u2019hui`;btn.onclick=()=>switchB(i);bl.append(btn)}));
 }
+function planDefaults(){const P=ST.plan||(ST.plan={});const d={budget:'',type:S.type,len:'',chick:S.fin.chick||'',price:S.price||'',vet:'150',other:'100',mort:'5',sell:S.type==='ponte'?(S.fin.egg||''):(S.fin.sell||'')};
+  for(const k in d)if(P[k]===undefined)P[k]=d[k];return P}
+function renderPlan(){
+  const P=planDefaults(),ids={budget:'gB',type:'gT',len:'gL',chick:'gC',price:'gP',vet:'gV',other:'gO',mort:'gM',sell:'gS'};
+  if(!$('gT').options.length)$('gT').innerHTML=Object.entries(T).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
+  if(!T[P.type])P.type='chair';
+  const tmp=fixB({type:P.type,heads:1,adj:S.adj,sack:S.sack,lens:P.len?{[P.type]:+P.len}:{}},0),t=T[P.type],egg=P.type==='ponte';
+  for(const[k,id]of Object.entries(ids))if(document.activeElement!==$(id))$(id).value=k==='len'?(P.len||t.len):P[k];
+  $('gLL').textContent=t.wk?'Durée (semaines)':'Durée (jours)';$('gPL').textContent=`Prix du sac de ${S.sack} kg`;
+  $('gCL').textContent=egg?'Prix d\u2019une poussine':P.type==='pintade'?'Prix d\u2019un pintadeau':'Prix d\u2019un poussin';
+  $('gSL').textContent=egg?'Prix du plateau de 30 œufs':'Prix de vente du kg vif';
+  const n=v=>+v||0,B=n(P.budget),C=n(P.chick),PR=n(P.price),V=n(P.vet),O=n(P.other),m=Math.min(.5,n(P.mort)/100),SL=n(P.sell);
+  const K=$('gK'),Vd=$('gVd'),Eq=$('gEq'),Go=$('gGo');
+  if(!B||!C||!PR){K.innerHTML='';Eq.innerHTML='';Go.hidden=true;Vd.hidden=false;Vd.className='verdict mid';
+    Vd.textContent='Saisissez au moins le budget, le prix '+(egg?'d\u2019une poussine':'d\u2019un sujet')+' et le prix du sac pour lancer le calcul.';return}
+  const info=withB(tmp,()=>{const md=maxDay(),ph=t.ph.filter(q=>q.a<=md).map(q=>{let k=0;for(let i=q.a;i<=Math.min(q.b,md);i++)k+=g(i)/1000;return{q,k}});
+    let eggs=0;if(egg)for(let w=1;w<=lenOf();w++)eggs+=eggRate(w)*7;return{md,ph,w:wt(md)/1000,eggs}});
+  const surv=1-m,feedF=1-m/2;
+  const cost=N=>{const sacs=info.ph.map(x=>Math.ceil(N*x.k*feedF/S.sack-1e-9));const tot=sacs.reduce((a,b)=>a+b,0);return{sacs,tot,all:N*C+tot*PR+N*(V+O)}};
+  const per=C+V+O+info.ph.reduce((a,x)=>a+x.k,0)*feedF/S.sack*PR;let N=Math.floor(B/per);
+  while(N>0&&cost(N).all>B)N--;
+  if(N<1){K.innerHTML='';Eq.innerHTML='';Go.hidden=true;Vd.hidden=false;Vd.className='verdict ko';Vd.textContent=`Budget trop faible : il faut au moins ${fmt(Math.ceil(cost(1).all))} F pour un seul sujet avec ces prix.`;return}
+  const c=cost(N),alive=Math.round(N*surv),rec=SL?(egg?alive*info.eggs/30*SL:alive*info.w*SL):null,pr=rec===null?null:rec-c.all,F0=x=>fmt(x,0)+' F';
+  const [lo,hi]=DENS[P.type];
+  K.innerHTML=[['main',fmt(N),egg?'poussines à acheter':'sujets à acheter'],['',F0(c.all),'dépense totale prévue'],
+    ['',F0(B-c.all),'reste du budget'],['',pr===null?'—':(pr>=0?'+':'')+F0(pr),pr===null?'bénéfice : saisissez le prix de vente':pr>=0?'bénéfice estimé':'perte estimée']]
+    .map(([k,b,l])=>`<div class="kp ${k}"><b class="num">${b}</b><span>${l}</span></div>`).join('');
+  const eq=[[egg?'Poussines':'Achat des sujets',`${fmt(N)} × ${fmt(C)} = ${F0(N*C)}`],
+    ...info.ph.map((x,i)=>[`${x.q.n} : ${x.q.f}`,`${c.sacs[i]} sac${c.sacs[i]>1?'s':''}`]),
+    ['Aliment au total',`${c.tot} sacs × ${fmt(PR)} = ${F0(c.tot*PR)}`],
+    ['Vaccins et soins',F0(N*V)],['Autres frais',F0(N*O)],
+    ['Sujets vivants à la fin (estimation)',`${fmt(alive)} (${fmt(m*100,1)} % de pertes)`],
+    egg?['Œufs estimés',`${fmt(alive*info.eggs)} (${fmt(alive*info.eggs/30)} plateaux)`]:['Poids vif à vendre',`${fmt(alive*info.w)} kg (${fmt(info.w,2)} kg par sujet)`],
+    ['Recettes estimées',rec===null?'—':F0(rec)],
+    ['Surface de poulailler à prévoir',`${fmt(N/hi,0)} à ${fmt(N/lo,0)} m²`],
+    ['Mangeoires et abreuvoirs',`${Math.ceil(N/45)} mangeoires, ${Math.ceil(N/60)} abreuvoirs de 10 L`]];
+  Eq.innerHTML=eq.map(([l,v])=>`<li><span>${l}</span><b class="num">${v}</b></li>`).join('');
+  Vd.hidden=pr===null;if(pr!==null){Vd.className='verdict '+(pr>=0?'ok':'ko');
+    Vd.textContent=pr>=0?`Avec ${fmt(B)} F, vous pouvez élever ${fmt(N)} ${egg?'poules':'sujets'} et gagner environ ${F0(pr)}, soit ${fmt(pr/c.all*100,0)} % de la mise.`:
+      `Avec ces prix, la bande perdrait environ ${F0(-pr)}. Il faudrait vendre au moins ${F0(c.all/(egg?Math.max(1,alive*info.eggs/30):Math.max(.001,alive*info.w)))} ${egg?'le plateau':'le kg vif'}.`}
+  Go.hidden=false;Go.onclick=()=>{const k=ST.bandes.length,b=fixB({type:P.type,heads:N,sack:S.sack,price:PR,adj:S.adj,lens:P.len?{[P.type]:+P.len}:{},
+      fin:{chick:String(C),vet:String(N*V),other:String(N*O),mode:'kg',sell:egg?'':String(SL||''),egg:egg?String(SL||''):'',ref:''}},k);
+    b.name=`Bande ${k+1} (budget ${fmt(B)} F)`.slice(0,40);ST.bandes.push(b);switchB(k);location.hash='#jour'};
+}
 const MEALS={
  b:[[7,[['06:00',1],['09:00',1],['12:00',1],['15:00',1],['18:00',1],['21:00',1]],'Première semaine : 6 petits repas pour que les petits trouvent toujours de l’aliment frais.'],
     [14,[['06:30',1],['10:30',1],['14:30',1],['18:30',1]],'Deuxième semaine : 4 repas égaux.'],
@@ -745,6 +851,8 @@ $('stAdd').onclick=()=>{const n=+$('stN').value,dd=(+$('stD').value|0)||S.day;if
   S.stock.push({d:dd,f:$('stF').value,kg:n*S.sack});$('stN').value='';$('stD').value='';render()};
 $('stN').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('stAdd').click()}};
 for(const[k,id]of[['chick','fChick'],['vet','fVet'],['other','fOther'],['sell','fSell'],['egg','fEgg'],['ref','fRef']])$(id).oninput=e=>{S.fin[k]=e.target.value;render()};
+const gmap={gB:'budget',gT:'type',gL:'len',gC:'chick',gP:'price',gV:'vet',gO:'other',gM:'mort',gS:'sell'};
+for(const[id,k]of Object.entries(gmap))$(id)[id==='gT'?'onchange':'oninput']=e=>{const P=planDefaults();P[k]=e.target.value;if(k==='type')P.len='';renderPlan();save()};
 $('fMode').onchange=e=>{S.fin.mode=e.target.value;render()};
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{S.type=b.dataset.t;if(S.start)syncDay();render()});
 $('heads').oninput=e=>{S.heads=+e.target.value||0;render()};
@@ -851,8 +959,16 @@ $('impF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
     undoST=JSON.stringify(ST);ST=loadStore(o);switchB(ST.cur);msg(`Sauvegarde importée : ${ST.bandes.length} bande${ST.bandes.length>1?'s':''}.`);$('ioUndo').hidden=false}
   catch(err){msg('Import impossible : '+(err&&err.message||err)+'.')}};
 $('ioUndo').onclick=()=>{if(!undoST)return;ST=loadStore(JSON.parse(undoST));undoST=null;switchB(ST.cur);$('ioUndo').hidden=true;msg('Import annulé : vos données précédentes sont revenues.')};
+const TABS=['jour','vaccins','aliment','croissance','bilan','programme'];
+function showTab(){const t=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'jour';
+  document.querySelectorAll('section[data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));
+  document.querySelectorAll('#tabs a').forEach(x=>x.dataset.t===t?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
+  window.scrollTo(0,0);requestAnimationFrame(draw)}
+window.addEventListener('hashchange',showTab);
+function dots(){const d=S.day;$('dotV').hidden=!vaccList().some(v=>!S.vacc[v.d]&&v.d<=d);$('dotS').hidden=!stockInfo(d,maxDay()).warn}
 new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 render();
+showTab();
 }
 </script>
 </body>
